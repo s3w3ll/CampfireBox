@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#120d0a">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Campfire">
+  <title>Pixel Board</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <header class="brand">
+      <a href="/" class="back" aria-label="Back to camp">←</a>
+      <h1>Pixel Board</h1>
+    </header>
+    <p id="activity" class="presence" aria-live="polite">Everyone paints one picture together.</p>
+    <p id="offline" class="offline" hidden>Lost the campfire - reconnecting…</p>
+
+    <div id="wrap" class="board-wrap">
+      <div class="board-inner">
+        <canvas id="board" width="32" height="32"
+                aria-label="Shared 32 by 32 pixel board. Tap a square to paint it."></canvas>
+      </div>
+    </div>
+
+    <div class="cooldown" aria-live="polite">
+      <div id="cooldown-fill" class="fill"></div>
+      <span id="cooldown-text">Connecting…</span>
+    </div>
+
+    <div id="palette" class="palette" role="radiogroup" aria-label="Colours"></div>
+
+    <p id="error" class="error" role="alert"></p>
+
+    <div class="actions">
+      <button type="button" id="zoom" class="secondary" aria-pressed="false">🔍 Zoom</button>
+      <button type="button" id="replay" class="secondary">▶ Time-lapse</button>
+      <button type="button" id="wipe" class="secondary" aria-pressed="false">🧹 Vote to wipe</button>
+    </div>
+  </main>
+  <script src="/camp.js"></script>
+  <script src="/px.js"></script>
+</body>
+</html>

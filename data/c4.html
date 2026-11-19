@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#120d0a">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Campfire">
+  <title>Connect-4</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <header class="brand">
+      <a href="/" class="back" aria-label="Back to camp">←</a>
+      <h1>Connect-4</h1>
+    </header>
+
+    <p id="status" class="lead" aria-live="polite">Connecting…</p>
+
+    <div class="seats">
+      <div class="seat" id="seat-r">
+        <span class="disc-icon r" aria-hidden="true"></span>
+        <span class="who"></span>
+        <span class="score" hidden></span>
+        <button type="button" class="sit" data-seat="r">Sit as Red</button>
+      </div>
+      <div class="seat" id="seat-y">
+        <span class="disc-icon y" aria-hidden="true"></span>
+        <span class="who"></span>
+        <span class="score" hidden></span>
+        <button type="button" class="sit" data-seat="y">Sit as Yellow</button>
+      </div>
+    </div>
+
+    <div id="c4" class="c4-board" aria-label="Board: tap a column to drop a disc"></div>
+    <p id="error" class="error" role="alert"></p>
+
+    <div class="actions">
+      <button type="button" id="again" hidden>Play again</button>
+      <button type="button" id="leave" class="secondary" hidden>Leave seat</button>
+    </div>
+
+    <details class="rules">
+      <summary>How to play</summary>
+      <ul>
+        <li>Tap a column to drop a disc. It falls to the lowest empty space.</li>
+        <li>Get <strong>four in a row</strong> - across, up, or diagonally - to win.</li>
+        <li>A full board with no four is a draw. Whoever didn't start goes first next game.</li>
+        <li>Greyed-out columns are blocked by the camp's <strong>house rule</strong> this turn.</li>
+      </ul>
+    </details>
+  </main>
+  <script src="/camp.js"></script>
+  <script src="/c4.js"></script>
+</body>
+</html>

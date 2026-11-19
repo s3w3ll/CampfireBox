@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#120d0a">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Campfire">
+  <title>Campfire Box</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <header class="brand">
+      <span class="fire" aria-hidden="true">🔥</span>
+      <h1>Campfire Box</h1>
+    </header>
+
+    <p id="loading" class="lead">Stoking the fire…</p>
+
+    <section id="join" hidden>
+      <p class="lead">Welcome to the campfire. Pick a name so everyone knows who's who.</p>
+      <form id="join-form" novalidate>
+        <label for="nick">Your name</label>
+        <input id="nick" name="nick" autocomplete="nickname" autocapitalize="words"
+               maxlength="40" required>
+        <p id="join-error" class="error" role="alert"></p>
+        <button type="submit">Join the campfire</button>
+      </form>
+    </section>
+
+    <section id="hub" hidden>
+      <p class="lead">Hi <strong id="me"></strong> 👋</p>
+      <p id="guests" class="muted"></p>
+
+      <div id="popup-hint" class="hint" hidden>
+        <strong>In a pop-up window?</strong>
+        Tap <em>Done</em> (iPhone) or close it (Android), then open
+        <a id="portal-link" href="/"></a> in your normal browser.
+        You'll still be signed in.
+      </div>
+
+      <h2 class="tile-group">Hang out</h2>
+      <nav class="tiles" aria-label="Hang out">
+        <a class="tile" href="/chat.html">
+          <span class="icon" aria-hidden="true">💬</span>Chat<small>talk &amp; /roll dice</small>
+        </a>
+        <a class="tile" href="/px.html">
+          <span class="icon" aria-hidden="true">🎨</span>Pixel board<small>paint together</small>
+        </a>
+      </nav>
+
+      <h2 class="tile-group">Games</h2>
+      <nav class="tiles" aria-label="Games">
+        <a class="tile" href="/dg.html">
+          <span class="icon" aria-hidden="true">🖍️</span>Draw &amp; Guess<small>2+ players</small>
+        </a>
+        <a class="tile" href="/ttt.html">
+          <span class="icon" aria-hidden="true">⭕</span>Tic-Tac-Toe<small>tokens fade!</small>
+        </a>
+        <a class="tile" href="/snl.html">
+          <span class="icon" aria-hidden="true">🐍</span>Snakes &amp; Ladders<small>phones or one tablet</small>
+        </a>
+        <a class="tile" href="/c4.html">
+          <span class="icon" aria-hidden="true">🔴</span>Connect-4<small>four in a row</small>
+        </a>
+      </nav>
+
+      <h2 class="tile-group">Camp tools</h2>
+      <nav class="tiles" aria-label="Camp tools">
+        <a class="tile" href="/alert.html">
+          <span class="icon" aria-hidden="true">📣</span>Shout-out<small>&amp; find a phone</small>
+        </a>
+        <a class="tile" href="/tools.html">
+          <span class="icon" aria-hidden="true">⏰</span>Timers &amp; Polls<small>for everyone</small>
+        </a>
+      </nav>
+
+      <details id="home-tip" class="rules invite" hidden>
+        <summary>📲 Put Campfire on your home screen</summary>
+        <p><strong>iPhone:</strong> tap Share (the square with an arrow) then <em>Add to Home Screen</em>.</p>
+        <p><strong>Android:</strong> tap the <strong>⋮</strong> menu then <em>Add to Home screen</em>.</p>
+        <p class="muted">It opens full-screen like an app whenever you're on the campfire's Wi-Fi.</p>
+      </details>
+
+      <details class="rules invite">
+        <summary>📶 Invite a friend</summary>
+        <p>Have them point their phone's camera at this code to join the Wi-Fi.</p>
+        <img src="/join-qr.svg" alt="QR code that joins the Campfire Box Wi-Fi" loading="lazy">
+      </details>
+    </section>
+  </main>
+  <script src="/camp.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

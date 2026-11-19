@@ -1,0 +1,189 @@
+#include "hub.h"
+
+#include <map>
+#include <mutex>
+#include <vector>
+
+#include "alerts.h"
+#include "c4_table.h"
+#include "camp_tools.h"
+#include "camptime.h"
+#include "canvas.h"
+#include "chat.h"
+#include "draw_guess.h"
+#include "guests.h"
+#include "snl_table.h"
+#include "ttt_table.h"
+
+namespace {
+
+AsyncWebSocket ws("/ws");
+
+// Every page that said hello: client id -> its topics and phone IP.
+// Written on the web task (hello / disconnect), read from loop() too.
+struct Sub {
+  uint8_t topics;
+  uint32_t ip;
+};
+std::map<uint32_t, Sub> subscriptions;
+std::mutex subsLock;
+
+uint8_t topicsOf(uint32_t id) {
+  std::lock_guard<std::mutex> guard(subsLock);
+  auto it = subscriptions.find(id);
+  return it == subscriptions.end() ? 0 : it->second.topics;
+}
+
+// Someone arrived or left: every view that shows "who's here" refreshes.
+void presenceChanged(uint32_t leavingId) {
+  ttt_table::onPresenceChanged(leavingId);
+  chat::onPresenceChanged(leavingId);
+  canvas::onPresenceChanged(leavingId);
+  c4_table::onPresenceChanged(leavingId);
+  alerts::onPresenceChanged(leavingId);
+  camp_tools::onPresenceChanged(leavingId);
+  draw_guess::onPresenceChanged(leavingId);
+  snl_table::onPresenceChanged(leavingId);
+}
+
+void handleHello(AsyncWebSocketClient* client, JsonDocument& msg) {
+  camptime::setFromPhone(msg["now"] | 0.0);
+
+  uint8_t topics = hub::TOPIC_ANY;
+  for (JsonVariant v : msg["subs"].as<JsonArray>()) {
+    const char* name = v | "";
+    if (strcmp(name, "ttt") == 0) topics |= hub::TOPIC_TTT;
+    if (strcmp(name, "chat") == 0) topics |= hub::TOPIC_CHAT;
+    if (strcmp(name, "px") == 0) topics |= hub::TOPIC_PX;
+    if (strcmp(name, "c4") == 0) topics |= hub::TOPIC_C4;
+    if (strcmp(name, "alert") == 0) topics |= hub::TOPIC_ALERT;
+    if (strcmp(name, "tools") == 0) topics |= hub::TOPIC_TOOLS;
+    if (strcmp(name, "dg") == 0) topics |= hub::TOPIC_DG;
+    if (strcmp(name, "snl") == 0) topics |= hub::TOPIC_SNL;
+  }
+  {
+    std::lock_guard<std::mutex> guard(subsLock);
+    subscriptions[client->id()] = Sub{topics, static_cast<uint32_t>(client->remoteIP())};
+  }
+
+  if (topics & hub::TOPIC_CHAT) chat::sendHistory(client);
+  if (topics & hub::TOPIC_PX) canvas::sendBoard(client);
+  if (topics & hub::TOPIC_DG) draw_guess::sendStrokes(client);
+  presenceChanged(0);  // also delivers the current game to a new game page
+}
+
+void handleMessage(AsyncWebSocketClient* client, const uint8_t* data, size_t len) {
+  JsonDocument msg;
+  if (deserializeJson(msg, data, len)) {
+    hub::sendError(client, "Bad message");
+    return;
+  }
+  if (!guests::find(client->remoteIP())) {
+    hub::sendError(client, "Join the campfire first");
+    return;
+  }
+  const char* type = msg["t"] | "";
+  if (strcmp(type, "hello") == 0) return handleHello(client, msg);
+  if (strncmp(type, "ttt.", 4) == 0) return ttt_table::handle(client, type + 4, msg);
+  if (strncmp(type, "chat.", 5) == 0) return chat::handle(client, type + 5, msg);
+  if (strncmp(type, "px.", 3) == 0) return canvas::handle(client, type + 3, msg);
+  if (strncmp(type, "c4.", 3) == 0) return c4_table::handle(client, type + 3, msg);
+  if (strncmp(type, "alert.", 6) == 0) return alerts::handle(client, type + 6, msg);
+  if (strncmp(type, "tools.", 6) == 0) return camp_tools::handle(client, type + 6, msg);
+  if (strncmp(type, "dg.", 3) == 0) return draw_guess::handle(client, type + 3, msg);
+  if (strncmp(type, "snl.", 4) == 0) return snl_table::handle(client, type + 4, msg);
+  hub::sendError(client, "Unknown message");
+}
+
+void onEvent(AsyncWebSocket*, AsyncWebSocketClient* client, AwsEventType type, void* arg,
+             uint8_t* data, size_t len) {
+  switch (type) {
+    case WS_EVT_CONNECT:
+      break;  // nothing to send until the page says hello
+    case WS_EVT_DISCONNECT:
+      {
+        std::lock_guard<std::mutex> guard(subsLock);
+        subscriptions.erase(client->id());
+      }
+      presenceChanged(client->id());
+      break;
+    case WS_EVT_DATA: {
+      auto* info = static_cast<AwsFrameInfo*>(arg);
+      // Our messages are small, so only accept complete single-frame text.
+      if (info->final && info->index == 0 && info->len == len && info->opcode == WS_TEXT) {
+        handleMessage(client, data, len);
+      }
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+}  // namespace
+
+namespace hub {
+
+void begin(AsyncWebServer& server) {
+  ws.onEvent(onEvent);
+  server.addHandler(&ws);
+}
+
+void loop() { ws.cleanupClients(); }
+
+void send(AsyncWebSocketClient* client, const JsonDocument& doc) {
+  String out;
+  serializeJson(doc, out);
+  client->text(out);
+}
+
+void sendError(AsyncWebSocketClient* client, const char* msg) {
+  JsonDocument doc;
+  doc["t"] = "error";
+  doc["msg"] = msg;
+  send(client, doc);
+}
+
+void forEachClient(const std::function<void(AsyncWebSocketClient&)>& fn, uint32_t skipId,
+                   uint8_t topic) {
+  for (auto& c : ws.getClients()) {
+    if (c.id() == skipId || c.status() != WS_CONNECTED) continue;
+    if (topic != TOPIC_ANY && !(topicsOf(c.id()) & topic)) continue;
+    fn(c);
+  }
+}
+
+bool isConnected(IPAddress ip, uint32_t skipId) {
+  bool found = false;
+  forEachClient([&](AsyncWebSocketClient& c) { found |= (c.remoteIP() == ip); }, skipId);
+  return found;
+}
+
+void forEachSubscriber(uint8_t topic, const std::function<void(uint32_t, uint32_t)>& fn,
+                       uint32_t skipId) {
+  // Copy under the lock, call outside it: fn may send, or take other locks.
+  std::vector<std::pair<uint32_t, uint32_t>> targets;
+  {
+    std::lock_guard<std::mutex> guard(subsLock);
+    for (const auto& kv : subscriptions) {
+      if (kv.first == skipId) continue;
+      if (topic != TOPIC_ANY && !(kv.second.topics & topic)) continue;
+      targets.emplace_back(kv.first, kv.second.ip);
+    }
+  }
+  for (const auto& t : targets) fn(t.first, t.second);
+}
+
+void sendText(uint32_t clientId, const String& text) { ws.text(clientId, text); }
+
+void broadcast(uint8_t topic, const String& text, uint32_t skipId) {
+  forEachSubscriber(topic, [&](uint32_t id, uint32_t) { ws.text(id, text); }, skipId);
+}
+
+void broadcast(uint8_t topic, const JsonDocument& doc, uint32_t skipId) {
+  String out;
+  serializeJson(doc, out);
+  broadcast(topic, out, skipId);
+}
+
+}  // namespace hub

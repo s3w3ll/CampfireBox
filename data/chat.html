@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#120d0a">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Campfire">
+  <title>Campfire Chat</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="chat">
+  <main>
+    <header class="brand">
+      <a href="/" class="back" aria-label="Back to camp">←</a>
+      <h1>Campfire Chat</h1>
+    </header>
+    <p id="presence" class="presence" aria-live="polite"></p>
+    <p id="offline" class="offline" hidden>Lost the campfire - reconnecting…</p>
+
+    <ol id="log" class="log" aria-label="Messages" aria-live="polite"></ol>
+
+    <p id="error" class="error" role="alert"></p>
+    <form id="send-form" class="composer" autocomplete="off">
+      <label for="text" class="visually-hidden">Message</label>
+      <input id="text" maxlength="300" enterkeyhint="send" placeholder="Say something… (try /roll 2d6)">
+      <button type="submit" aria-label="Send">Send</button>
+    </form>
+  </main>
+  <script src="/camp.js"></script>
+  <script src="/chat.js"></script>
+</body>
+</html>

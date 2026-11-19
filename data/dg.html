@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#120d0a">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Campfire">
+  <title>Draw &amp; Guess</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <header class="brand">
+      <a href="/" class="back" aria-label="Back to camp">←</a>
+      <h1>Draw &amp; Guess</h1>
+    </header>
+    <p id="offline" class="offline" hidden>Lost the campfire - reconnecting…</p>
+
+    <p id="status" class="lead" aria-live="polite">Connecting…</p>
+    <p id="word" class="dg-word" aria-live="polite"></p>
+    <div class="timer-bar dg-clock" id="clock" hidden><div class="fill" id="clock-fill"></div></div>
+
+    <!-- Lobby / results -->
+    <section id="lobby" hidden>
+      <button type="button" id="start">Start game</button>
+      <p class="muted" id="lobby-note"></p>
+    </section>
+
+    <!-- Drawer picks a word -->
+    <section id="choose" class="dg-choices" hidden></section>
+
+    <div class="dg-canvas-wrap" id="canvas-wrap">
+      <canvas id="canvas" aria-label="Drawing"></canvas>
+    </div>
+
+    <!-- Drawer's tools -->
+    <div id="tools" class="dg-tools" hidden>
+      <div id="colors" class="dg-colors" role="radiogroup" aria-label="Colour"></div>
+      <div class="dg-row">
+        <div id="widths" class="dg-widths" role="radiogroup" aria-label="Brush size"></div>
+        <button type="button" id="clear" class="secondary">Clear</button>
+      </div>
+    </div>
+
+    <!-- Guessers -->
+    <form id="guess-form" class="composer" hidden>
+      <label for="guess" class="visually-hidden">Your guess</label>
+      <input id="guess" maxlength="40" autocomplete="off" autocapitalize="off" placeholder="Type a guess…">
+      <button type="submit">Guess</button>
+    </form>
+    <p id="error" class="error" role="alert"></p>
+
+    <ul id="feed" class="dg-feed" aria-live="polite"></ul>
+    <ol id="players" class="dg-players" aria-label="Scores"></ol>
+
+    <details class="rules">
+      <summary>How to play</summary>
+      <ul>
+        <li>Everyone on this page plays. Each person draws once, in a random order.</li>
+        <li>The drawer picks 1 of 3 words, then has 80 seconds. No letters or numbers in the drawing!</li>
+        <li>Everyone else types guesses. Close guesses get a private "so close!".</li>
+        <li>Stuck? Letters start appearing at half time.</li>
+      </ul>
+    </details>
+  </main>
+  <script src="/camp.js"></script>
+  <script src="/dg.js"></script>
+</body>
+</html>

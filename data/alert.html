@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#120d0a">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Campfire">
+  <title>Shout-out</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <header class="brand">
+      <a href="/" class="back" aria-label="Back to camp">←</a>
+      <h1>Shout-out</h1>
+    </header>
+    <p id="offline" class="offline" hidden>Lost the campfire - reconnecting…</p>
+
+    <h2 class="section">📣 Tell everyone</h2>
+    <p class="muted">Pops up with a beep on every phone that has a Campfire page open.</p>
+    <div id="presets" class="presets"></div>
+    <form id="shout-form" class="composer">
+      <label for="shout-text" class="visually-hidden">Your shout-out</label>
+      <input id="shout-text" maxlength="80" placeholder="Or type your own…" autocomplete="off">
+      <button type="submit">Shout</button>
+    </form>
+
+    <h2 class="section">📳 Find a phone</h2>
+    <p class="muted">Makes that phone beep, flash and buzz until someone taps <em>Got it</em>.</p>
+    <ul id="people" class="people"></ul>
+
+    <p id="error" class="error" role="alert"></p>
+    <p id="sent" class="sent" aria-live="polite"></p>
+
+    <details class="rules">
+      <summary>Why didn't a phone ring?</summary>
+      <ul>
+        <li>Only phones with a Campfire page open can hear alerts - the list above shows who that is.</li>
+        <li>A locked or sleeping phone usually pauses its browser, so leave a page open with the screen on if you might need to find it.</li>
+        <li>Sound starts working after you've tapped anywhere on a Campfire page once. iPhones can't buzz from a web page.</li>
+      </ul>
+    </details>
+  </main>
+  <script src="/camp.js"></script>
+  <script src="/alert.js"></script>
+</body>
+</html>

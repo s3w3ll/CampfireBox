@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#120d0a">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Campfire">
+  <title>Snakes &amp; Ladders</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="snl">
+  <main>
+    <header class="brand">
+      <a href="/" class="back" aria-label="Back to camp">←</a>
+      <h1>Snakes &amp; Ladders</h1>
+    </header>
+    <p id="offline" class="offline" hidden>Lost the campfire - reconnecting…</p>
+
+    <div class="snl-layout">
+      <div class="snl-board-wrap">
+        <svg id="board" viewBox="0 0 1000 1090" role="img"
+             aria-label="Snakes and ladders board, squares 1 to 100"></svg>
+      </div>
+
+      <aside class="snl-panel">
+        <p id="status" class="snl-status" aria-live="polite">Connecting…</p>
+
+        <div class="snl-roll-row" id="roll-row" hidden>
+          <div id="die" class="die" aria-hidden="true"></div>
+          <button type="button" id="roll" class="snl-roll">🎲 Roll</button>
+        </div>
+        <p id="error" class="error" role="alert"></p>
+        <ol id="log" class="snl-log" aria-live="polite" aria-label="What happened"></ol>
+
+        <section class="snl-players">
+          <h2 class="section">Players</h2>
+          <ul id="players"></ul>
+          <form id="add-form" class="composer">
+            <label for="add-name" class="visually-hidden">Player name</label>
+            <input id="add-name" maxlength="20" autocomplete="off" placeholder="Name (blank = you)">
+            <button type="submit">Add</button>
+          </form>
+          <p class="muted snl-hint">Sharing one tablet? Add everyone here and take turns tapping Roll.
+            On your own phone, just tap <strong>Add</strong>.</p>
+          <div class="actions">
+            <button type="button" id="start" hidden>Start game</button>
+            <button type="button" id="again" hidden>Play again</button>
+            <button type="button" id="reset" class="secondary" hidden>New players</button>
+          </div>
+        </section>
+
+        <details class="rules">
+          <summary>How to play</summary>
+          <ul>
+            <li>Roll and move. Land at the bottom of a <strong>ladder</strong> to climb it; land on a <strong>snake's head</strong> and slide down to its tail.</li>
+            <li>Roll a 6 and you go again.</li>
+            <li>First to square 100 wins.</li>
+            <li>If a player's phone wanders off, anyone can roll for them.</li>
+            <li>Playing on a tablet? Turn off Auto-Lock while you play so the screen stays on.</li>
+          </ul>
+        </details>
+      </aside>
+    </div>
+  </main>
+  <script src="/camp.js"></script>
+  <script src="/snl.js"></script>
+</body>
+</html>

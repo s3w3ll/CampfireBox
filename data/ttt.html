@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#120d0a">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Campfire">
+  <title>Fading Tic-Tac-Toe</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <header class="brand">
+      <a href="/" class="back" aria-label="Back to camp">←</a>
+      <h1>Fading Tic-Tac-Toe</h1>
+    </header>
+
+    <p id="status" class="lead" aria-live="polite">Connecting…</p>
+
+    <div class="seats">
+      <div class="seat" id="seat-x">
+        <span class="mark x" aria-hidden="true"></span>
+        <span class="who"></span>
+        <button type="button" class="sit" data-seat="x">Sit as X</button>
+      </div>
+      <div class="seat" id="seat-o">
+        <span class="mark o" aria-hidden="true"></span>
+        <span class="who"></span>
+        <button type="button" class="sit" data-seat="o">Sit as O</button>
+      </div>
+    </div>
+
+    <div id="board" class="board" aria-label="Board"></div>
+    <p id="error" class="error" role="alert"></p>
+
+    <div class="actions">
+      <button type="button" id="again" hidden>Play again</button>
+      <button type="button" id="leave" class="secondary" hidden>Leave seat</button>
+    </div>
+
+    <details class="rules" open>
+      <summary>How to play</summary>
+      <ul>
+        <li>Get three in a row to win.</li>
+        <li>You only ever have <strong>3 tokens</strong> on the board. Playing a 4th removes your oldest.</li>
+        <li>The token that goes next is shown <strong>faded</strong>. It still blocks its square, so nobody can play there until it's gone.</li>
+      </ul>
+    </details>
+  </main>
+  <script src="/camp.js"></script>
+  <script src="/ttt.js"></script>
+</body>
+</html>
