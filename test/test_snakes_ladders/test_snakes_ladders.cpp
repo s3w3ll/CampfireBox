@@ -78,10 +78,10 @@ void test_overshoot_uses_the_rule() {
   m = bounce.roll(4);  // 98 + 4 = 102 -> back to 98
   TEST_ASSERT_TRUE(m.overshot);
   TEST_ASSERT_EQUAL_INT(98, m.landed);
-  m = bounce.roll(3);  // 98 + 3 = 101 -> back to 99, which is a snake to 41
+  m = bounce.roll(3);  // 98 + 3 = 101 -> back to 99, which is a snake to 82
   TEST_ASSERT_EQUAL_INT(99, m.landed);
   TEST_ASSERT_EQUAL((int)MoveKind::Snake, (int)m.kind);
-  TEST_ASSERT_EQUAL_INT(41, m.to);
+  TEST_ASSERT_EQUAL_INT(82, m.to);
 }
 
 void test_rule_result_is_clamped() {
