@@ -1,6 +1,6 @@
 """Makes the printable join card and the hub's "invite a friend" QR code.
 
-Reads the Wi-Fi name, password and portal address from src/config.h, so
+Reads the Wi-Fi name, password and browser address (LOCAL_HOST) from src/config.h, so
 re-run it whenever you change those:
 
     python tools/make_join_card.py
@@ -30,7 +30,7 @@ def read_config():
             sys.exit(f"Couldn't find {name} in src/config.h")
         return m.group(1).encode().decode("unicode_escape")
 
-    return value("SSID"), value("PASSWORD"), value("PORTAL_HOST")
+    return value("SSID"), value("PASSWORD"), value("LOCAL_HOST")
 
 
 def wifi_payload(ssid, password):
