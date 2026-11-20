@@ -34,12 +34,6 @@ std::mutex subsLock;
 std::atomic<uint32_t> biggestSent{0};
 std::atomic<uint32_t> dropped{0};
 
-uint16_t topicsOf(uint32_t id) {
-  std::lock_guard<std::mutex> guard(subsLock);
-  auto it = subscriptions.find(id);
-  return it == subscriptions.end() ? 0 : it->second.topics;
-}
-
 // Someone arrived or left: every view that shows "who's here" refreshes.
 void presenceChanged(uint32_t leavingId) {
   ttt_table::onPresenceChanged(leavingId);
@@ -133,12 +127,15 @@ void onEvent(AsyncWebSocket*, AsyncWebSocketClient* client, AwsEventType type, v
 
 namespace hub {
 
+// No cleanupClients() in loop(): this library version already frees a client
+// when it disconnects (AsyncWebSocket::_handleDisconnect), and calling it
+// from loop() did harm twice over - its default cap of 8 clients kept
+// closing the oldest page once 9+ were open, and a client it removed fired
+// its disconnect event on the loop task instead of the web task.
 void begin(AsyncWebServer& server) {
   ws.onEvent(onEvent);
   server.addHandler(&ws);
 }
-
-void loop() { ws.cleanupClients(); }
 
 void send(AsyncWebSocketClient* client, const JsonDocument& doc) {
   String out;
@@ -153,19 +150,26 @@ void sendError(AsyncWebSocketClient* client, const char* msg) {
   send(client, doc);
 }
 
-void forEachClient(const std::function<void(AsyncWebSocketClient&)>& fn, uint32_t skipId,
-                   uint16_t topic) {
-  for (auto& c : ws.getClients()) {
-    if (c.id() == skipId || c.status() != WS_CONNECTED) continue;
-    if (topic != TOPIC_ANY && !(topicsOf(c.id()) & topic)) continue;
-    fn(c);
-  }
+bool isConnected(IPAddress ip, uint32_t skipId) {
+  const uint32_t want = static_cast<uint32_t>(ip);
+  std::lock_guard<std::mutex> guard(subsLock);
+  for (const auto& kv : subscriptions)
+    if (kv.first != skipId && kv.second.ip == want) return true;
+  return false;
 }
 
-bool isConnected(IPAddress ip, uint32_t skipId) {
-  bool found = false;
-  forEachClient([&](AsyncWebSocketClient& c) { found |= (c.remoteIP() == ip); }, skipId);
-  return found;
+void send(uint32_t clientId, const JsonDocument& doc) {
+  String out;
+  serializeJson(doc, out);
+  sendText(clientId, out);
+}
+
+void Outbox::flush() {
+  for (const Item& m : items_) {
+    if (m.clientId) sendText(m.clientId, m.text);
+    else broadcast(m.topic, m.text, m.skipId);
+  }
+  items_.clear();
 }
 
 void forEachSubscriber(uint16_t topic, const std::function<void(uint32_t, uint32_t)>& fn,

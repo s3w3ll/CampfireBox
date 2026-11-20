@@ -112,7 +112,6 @@ void setup() {
 
 void loop() {
   dns.processNextRequest();
-  hub::loop();
   chat::loop();
   canvas::loop();
   camp_tools::loop();

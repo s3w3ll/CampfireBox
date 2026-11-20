@@ -55,9 +55,11 @@ struct Stroke {
 };
 
 // Guesses and drawing arrive on the web task, the turn clock runs in loop():
-// one lock guards everything below. Sending (hub::broadcast / sendText) is
-// fine while holding it; nothing in the hub ever calls back into us.
+// one lock guards everything below. Nothing is sent while holding it (see
+// the hub's LOCKING RULE): messages go into `outbox` and are sent by
+// underLock() afterwards.
 std::mutex dgLock;
+hub::Outbox outbox;
 
 Phase phase = Phase::Lobby;
 std::vector<Player> players;         // this game, in join order
@@ -124,7 +126,7 @@ String nickOf(uint32_t ip) {
 
 void sendToPhone(uint32_t ip, const String& text) {
   hub::forEachSubscriber(hub::TOPIC_DG, [&](uint32_t id, uint32_t pageIp) {
-    if (pageIp == ip) hub::sendText(id, text);
+    if (pageIp == ip) outbox.to(id, text);
   });
 }
 
@@ -141,7 +143,7 @@ String feedJson(const char* kind, const String& nick, const String& text, int pt
 }
 
 void feedAll(const char* kind, const String& nick, const String& text, int pts = 0) {
-  hub::broadcast(hub::TOPIC_DG, feedJson(kind, nick, text, pts));
+  outbox.all(hub::TOPIC_DG, feedJson(kind, nick, text, pts));
 }
 
 // What one phone sees: the drawer gets the word, everyone else the hint.
@@ -195,14 +197,26 @@ void broadcastState() {
     buildState(doc, ip, present);
     String out;
     serializeJson(doc, out);
-    hub::sendText(id, out);
+    outbox.to(id, out);
   });
+}
+
+// Runs `work` with dgLock held, then sends whatever it queued - unlocked.
+template <typename F>
+void underLock(F&& work) {
+  hub::Outbox toSend;
+  {
+    std::lock_guard<std::mutex> guard(dgLock);
+    work();
+    toSend.swap(outbox);
+  }
+  toSend.flush();
 }
 
 void clearDrawing() {
   strokes.clear();
   storedValues = 0;
-  hub::broadcast(hub::TOPIC_DG, String("{\"t\":\"dg.clear\"}"));
+  outbox.all(hub::TOPIC_DG, String("{\"t\":\"dg.clear\"}"));
 }
 
 void toLobby(const String& why) {
@@ -341,7 +355,9 @@ const char* line(AsyncWebSocketClient* client, JsonDocument& msg) {
   out["w"] = w;
   JsonArray op = out["p"].to<JsonArray>();
   for (int16_t x : s.p) op.add(x);
-  hub::broadcast(hub::TOPIC_DG, out, client->id());
+  String text;
+  serializeJson(out, text);
+  outbox.all(hub::TOPIC_DG, text, client->id());
   // ...and keep it for anyone who opens the page mid-drawing, while there's room.
   if (storedValues + s.p.size() <= kMaxStoredValues) {
     storedValues += s.p.size();
@@ -379,15 +395,8 @@ const char* guessWord(uint32_t ip, JsonDocument& msg) {
   return nullptr;
 }
 
-}  // namespace
-
-namespace draw_guess {
-
-void loop() {
-  if (millis() - lastTickMs < kTickMs) return;
-  lastTickMs = millis();
-  std::lock_guard<std::mutex> guard(dgLock);
-
+// The turn clock and hints (called with dgLock held).
+void tick() {
   if (inGame()) {
     const std::vector<uint32_t> present = presentIps();
     const uint32_t now = millis();
@@ -435,11 +444,20 @@ void loop() {
   }
 }
 
+}  // namespace
+
+namespace draw_guess {
+
+void loop() {
+  if (millis() - lastTickMs < kTickMs) return;
+  lastTickMs = millis();
+  underLock(tick);
+}
+
 void handle(AsyncWebSocketClient* client, const char* action, JsonDocument& msg) {
   const uint32_t ip = static_cast<uint32_t>(client->remoteIP());
   const char* error = nullptr;
-  {
-    std::lock_guard<std::mutex> guard(dgLock);
+  underLock([&] {
     if (const guests::Guest* g = guests::find(client->remoteIP())) nicks[ip] = g->nick;
 
     if (strcmp(action, "start") == 0) {
@@ -455,7 +473,7 @@ void handle(AsyncWebSocketClient* client, const char* action, JsonDocument& msg)
     } else {
       error = "Unknown draw & guess action";
     }
-  }
+  });
   if (error) hub::sendError(client, error);
 }
 
@@ -463,12 +481,13 @@ void onPresenceChanged(uint32_t) {
   // The hub has already dropped a leaving page from its list, so
   // presentIps() is up to date. Someone leaving mid-game is handled in
   // loop() after a grace period, in case they're just reloading.
-  std::lock_guard<std::mutex> guard(dgLock);
-  for (uint32_t ip : presentIps()) {
-    if (const guests::Guest* g = guests::find(IPAddress(ip))) nicks[ip] = g->nick;
-    if (inGame()) addPlayerIfNew(ip);
-  }
-  broadcastState();
+  underLock([] {
+    for (uint32_t ip : presentIps()) {
+      if (const guests::Guest* g = guests::find(IPAddress(ip))) nicks[ip] = g->nick;
+      if (inGame()) addPlayerIfNew(ip);
+    }
+    broadcastState();
+  });
 }
 
 void sendStrokes(AsyncWebSocketClient* client) {

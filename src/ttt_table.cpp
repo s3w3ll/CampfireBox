@@ -78,13 +78,14 @@ void buildState(JsonDocument& doc, uint32_t viewerIp, uint32_t leavingId) {
 }
 
 void broadcast(uint32_t leavingId) {
-  hub::forEachClient(
-      [&](AsyncWebSocketClient& c) {
+  hub::forEachSubscriber(
+      hub::TOPIC_TTT,
+      [&](uint32_t id, uint32_t ip) {
         JsonDocument doc;
-        buildState(doc, static_cast<uint32_t>(c.remoteIP()), leavingId);
-        hub::send(&c, doc);
+        buildState(doc, ip, leavingId);
+        hub::send(id, doc);
       },
-      leavingId, hub::TOPIC_TTT);
+      leavingId);
 }
 
 const char* moveError(MoveResult r) {

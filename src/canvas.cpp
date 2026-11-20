@@ -61,8 +61,21 @@ void sendWait(AsyncWebSocketClient* client, uint32_t ms) {
   hub::send(client, doc);
 }
 
-void broadcastText(const String& out) {
-  hub::forEachClient([&](AsyncWebSocketClient& c) { hub::noteSent(out.length(), c.text(out)); }, 0, hub::TOPIC_PX);
+void broadcastText(const String& out) { hub::broadcast(hub::TOPIC_PX, out); }
+
+void sendBoardTo(uint32_t clientId, uint32_t ip) {
+  JsonDocument doc;
+  doc["t"] = "px.board";
+  {
+    std::lock_guard<std::mutex> guard(boardLock);
+    doc["pixels"] = board.pixelsHex();
+  }
+  doc["w"] = pixels::kWidth;
+  doc["h"] = pixels::kHeight;
+  doc["cooldown"] = kCooldownMs;
+  doc["wait"] = waitFor(ip);
+  doc["undo"] = undoIndex(ip);
+  hub::send(clientId, doc);
 }
 
 // Tell everyone with the board open that a pixel changed.
@@ -82,12 +95,12 @@ void announce(AsyncWebSocketClient* client, int index, int color, bool undo) {
 // Distinct phones that currently have the board open.
 std::vector<uint32_t> viewers(uint32_t leavingId) {
   std::vector<uint32_t> ips;
-  hub::forEachClient(
-      [&](AsyncWebSocketClient& c) {
-        const uint32_t ip = static_cast<uint32_t>(c.remoteIP());
+  hub::forEachSubscriber(
+      hub::TOPIC_PX,
+      [&](uint32_t, uint32_t ip) {
         if (std::find(ips.begin(), ips.end(), ip) == ips.end()) ips.push_back(ip);
       },
-      leavingId, hub::TOPIC_PX);
+      leavingId);
   return ips;
 }
 
@@ -101,7 +114,7 @@ void wipe(int votes, int viewerCount) {
   wipeVotes.clear();
   chat::postSystem("🧹 The pixel board was wiped clean (" + String(votes) + " of " +
                    String(viewerCount) + " voted)");
-  hub::forEachClient([](AsyncWebSocketClient& c) { canvas::sendBoard(&c); }, 0, hub::TOPIC_PX);
+  hub::forEachSubscriber(hub::TOPIC_PX, [](uint32_t id, uint32_t ip) { sendBoardTo(id, ip); });
 }
 
 // Drop votes from phones that closed the board, check the vote, and tell
@@ -120,17 +133,17 @@ void updateVotes(uint32_t leavingId) {
     wipe(votes, viewerCount);
   }
 
-  hub::forEachClient(
-      [&](AsyncWebSocketClient& c) {
-        const uint32_t ip = static_cast<uint32_t>(c.remoteIP());
+  hub::forEachSubscriber(
+      hub::TOPIC_PX,
+      [&](uint32_t id, uint32_t ip) {
         JsonDocument doc;
         doc["t"] = "px.votes";
         doc["votes"] = wipeVotes.size();
         doc["viewers"] = viewerCount;
         doc["mine"] = std::find(wipeVotes.begin(), wipeVotes.end(), ip) != wipeVotes.end();
-        hub::send(&c, doc);
+        hub::send(id, doc);
       },
-      leavingId, hub::TOPIC_PX);
+      leavingId);
 }
 
 void paint(AsyncWebSocketClient* client, JsonDocument& msg) {
@@ -259,18 +272,7 @@ void handle(AsyncWebSocketClient* client, const char* action, JsonDocument& msg)
 }
 
 void sendBoard(AsyncWebSocketClient* client) {
-  JsonDocument doc;
-  doc["t"] = "px.board";
-  {
-    std::lock_guard<std::mutex> guard(boardLock);
-    doc["pixels"] = board.pixelsHex();
-  }
-  doc["w"] = pixels::kWidth;
-  doc["h"] = pixels::kHeight;
-  doc["cooldown"] = kCooldownMs;
-  doc["wait"] = waitFor(static_cast<uint32_t>(client->remoteIP()));
-  doc["undo"] = undoIndex(static_cast<uint32_t>(client->remoteIP()));
-  hub::send(client, doc);
+  sendBoardTo(client->id(), static_cast<uint32_t>(client->remoteIP()));
 }
 
 void onPresenceChanged(uint32_t leavingClientId) { updateVotes(leavingClientId); }

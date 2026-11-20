@@ -179,19 +179,15 @@ void onPresenceChanged(uint32_t leavingClientId) {
   JsonDocument doc;
   doc["t"] = "chat.presence";
   JsonArray names = doc["names"].to<JsonArray>();
-  hub::forEachClient(
-      [&](AsyncWebSocketClient& c) {
-        const uint32_t ip = static_cast<uint32_t>(c.remoteIP());
+  hub::forEachSubscriber(
+      hub::TOPIC_ANY,
+      [&](uint32_t, uint32_t ip) {
         if (std::find(seen.begin(), seen.end(), ip) != seen.end()) return;
         seen.push_back(ip);
-        if (const guests::Guest* g = guests::find(c.remoteIP())) names.add(g->nick);
+        if (const guests::Guest* g = guests::find(IPAddress(ip))) names.add(g->nick);
       },
       leavingClientId);
-
-  String out;
-  serializeJson(doc, out);
-  hub::forEachClient([&](AsyncWebSocketClient& c) { hub::noteSent(out.length(), c.text(out)); }, leavingClientId,
-                     hub::TOPIC_CHAT);
+  hub::broadcast(hub::TOPIC_CHAT, doc, leavingClientId);
 }
 
 void postSystem(const String& text) { append("", text, true); }

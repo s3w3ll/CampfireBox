@@ -104,13 +104,14 @@ void buildState(JsonDocument& doc, uint32_t viewerIp, uint32_t leavingId, uint8_
 
 void broadcast(uint32_t leavingId) {
   const uint8_t allowed = allowedColumns();  // ask the house rule once, not per phone
-  hub::forEachClient(
-      [&](AsyncWebSocketClient& c) {
+  hub::forEachSubscriber(
+      hub::TOPIC_C4,
+      [&](uint32_t id, uint32_t ip) {
         JsonDocument doc;
-        buildState(doc, static_cast<uint32_t>(c.remoteIP()), leavingId, allowed);
-        hub::send(&c, doc);
+        buildState(doc, ip, leavingId, allowed);
+        hub::send(id, doc);
       },
-      leavingId, hub::TOPIC_C4);
+      leavingId);
 }
 
 const char* dropError(MoveResult r) {

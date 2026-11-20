@@ -22,9 +22,10 @@ constexpr uint32_t kMinFuseMs = 3000;   // whatever fuseMs() says, keep it playa
 constexpr uint32_t kMaxFuseMs = 120000;
 
 // Passes arrive on the web task, the fuse burns in loop(): one lock guards
-// everything below. Sending via hub::broadcast / sendText is fine while
-// holding it; the hub never calls back into us.
+// everything below. Nothing is sent while holding it (see the hub's LOCKING
+// RULE): messages go into `outbox` and are sent by underLock() afterwards.
 std::mutex hpLock;
+hub::Outbox outbox;
 
 potato::Game game;
 std::vector<uint32_t> seatIps;     // player number -> phone IP, for this game
@@ -122,8 +123,20 @@ void broadcastState() {
     buildState(doc, ip, present);
     String out;
     serializeJson(doc, out);
-    hub::sendText(id, out);
+    outbox.to(id, out);
   });
+}
+
+// Runs `work` with hpLock held, then sends whatever it queued - unlocked.
+template <typename F>
+void underLock(F&& work) {
+  hub::Outbox toSend;
+  {
+    std::lock_guard<std::mutex> guard(hpLock);
+    work();
+    toSend.swap(outbox);
+  }
+  toSend.flush();
 }
 
 void toLobby(const String& why) {
@@ -185,14 +198,8 @@ void onBoom() {
   broadcastState();
 }
 
-}  // namespace
-
-namespace hp_table {
-
-void loop() {
-  if (millis() - lastTickMs < kTickMs) return;
-  lastTickMs = millis();
-  std::lock_guard<std::mutex> guard(hpLock);
+// The fuse clock (called with hpLock held).
+void tick() {
   const uint32_t now = millis();
 
   if (game.phase() == Phase::Live) {
@@ -240,11 +247,20 @@ void loop() {
   }
 }
 
+}  // namespace
+
+namespace hp_table {
+
+void loop() {
+  if (millis() - lastTickMs < kTickMs) return;
+  lastTickMs = millis();
+  underLock(tick);
+}
+
 void handle(AsyncWebSocketClient* client, const char* action, JsonDocument& msg) {
   const uint32_t ip = static_cast<uint32_t>(client->remoteIP());
   const char* error = nullptr;
-  {
-    std::lock_guard<std::mutex> guard(hpLock);
+  underLock([&] {
     if (const guests::Guest* g = guests::find(client->remoteIP())) nicks[ip] = g->nick;
     if (strcmp(action, "start") == 0) {
       error = start();
@@ -253,17 +269,18 @@ void handle(AsyncWebSocketClient* client, const char* action, JsonDocument& msg)
     } else {
       error = "Unknown hot potato action";
     }
-  }
+  });
   if (error) hub::sendError(client, error);
 }
 
 void onPresenceChanged(uint32_t) {
   // The hub has already dropped a leaving page, so presentIps() is current.
   // Someone leaving mid-game is handled in loop(), after a grace period.
-  std::lock_guard<std::mutex> guard(hpLock);
-  for (uint32_t ip : presentIps())
-    if (const guests::Guest* g = guests::find(IPAddress(ip))) nicks[ip] = g->nick;
-  broadcastState();
+  underLock([] {
+    for (uint32_t ip : presentIps())
+      if (const guests::Guest* g = guests::find(IPAddress(ip))) nicks[ip] = g->nick;
+    broadcastState();
+  });
 }
 
 }  // namespace hp_table
