@@ -1,15 +1,16 @@
 // Campfire Box - milestone 1: hotspot + captive portal + join with a nickname.
 //
 // Phones join the open "CampfireBox" Wi-Fi, the OS pops up our join page,
-// they pick a name, and from then on http://camp.fun is the camp hub.
+// they pick a name, and from then on http://campfire.local is the camp hub.
 
 #include <Arduino.h>
 #include <ArduinoJson.h>
-#include <DNSServer.h>
 #include <ESPAsyncWebServer.h>
+#include <ESPmDNS.h>
 #include <LittleFS.h>
 #include <WiFi.h>
 
+#include "camp_dns.h"
 #include "camp_tools.h"
 #include "canvas.h"
 #include "captive.h"
@@ -22,7 +23,6 @@
 #include "hub.h"
 
 static AsyncWebServer server(80);
-static DNSServer dns;
 
 static void sendJson(AsyncWebServerRequest* req, int code, const JsonDocument& doc) {
   String body;
@@ -36,11 +36,18 @@ static void startHotspot() {
   const char* pass = cfg::PASSWORD[0] == '\0' ? nullptr : cfg::PASSWORD;
   WiFi.softAP(cfg::SSID, pass, cfg::CHANNEL, /*hidden=*/0, cfg::MAX_GUESTS);
 
-  // Answer EVERY name lookup with our own IP. When the phone looks up
+  // Point every name at our own IP. When the phone looks up
   // captive.apple.com / connectivitycheck.gstatic.com it reaches us instead,
   // gets the wrong answer, and decides "this network has a login page".
-  dns.setErrorReplyCode(DNSReplyCode::NoError);
-  dns.start(53, "*", cfg::AP_IP);
+  camp_dns::begin(cfg::AP_IP);
+
+  // campfire.local: phones ask "who is campfire.local?" by multicast on the
+  // Wi-Fi itself, so it works even when they route normal DNS over mobile data.
+  if (MDNS.begin(cfg::MDNS_NAME)) {
+    MDNS.addService("http", "tcp", 80);
+  } else {
+    Serial.println("mDNS failed to start - use the IP address");
+  }
 }
 
 static void registerApi() {
@@ -106,12 +113,12 @@ void setup() {
   captive::begin(server);  // must be last: it's the catch-all
   server.begin();
 
-  Serial.printf("Campfire Box up: Wi-Fi \"%s\", portal http://%s (%s)\n", cfg::SSID,
-                cfg::PORTAL_HOST, WiFi.softAPIP().toString().c_str());
+  Serial.printf("Campfire Box up: Wi-Fi \"%s\", http://%s or http://%s (%s)\n", cfg::SSID,
+                cfg::LOCAL_HOST, cfg::PORTAL_HOST, WiFi.softAPIP().toString().c_str());
 }
 
 void loop() {
-  dns.processNextRequest();
+  camp_dns::loop();
   chat::loop();
   canvas::loop();
   camp_tools::loop();

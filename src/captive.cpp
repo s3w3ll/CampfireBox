@@ -77,7 +77,8 @@ namespace captive {
 
 bool isPortalHost(AsyncWebServerRequest* req) {
   const String host = req->host();
-  return host.equalsIgnoreCase(cfg::PORTAL_HOST) || host == cfg::AP_IP.toString();
+  return host.equalsIgnoreCase(cfg::PORTAL_HOST) || host.equalsIgnoreCase(cfg::LOCAL_HOST) ||
+         host == cfg::AP_IP.toString();
 }
 
 void begin(AsyncWebServer& server) { server.onNotFound(handleEverythingElse); }

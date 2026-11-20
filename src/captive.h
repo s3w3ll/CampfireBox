@@ -15,7 +15,7 @@ namespace captive {
 // Registers the catch-all handler. Call AFTER all other routes.
 void begin(AsyncWebServer& server);
 
-// True when the request is addressed to us (camp.fun or 192.168.4.1),
+// True when the request is addressed to us (camp.fun, campfire.local or 192.168.4.1),
 // rather than to some other site whose DNS lookup we hijacked.
 bool isPortalHost(AsyncWebServerRequest* req);
 

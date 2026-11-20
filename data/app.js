@@ -41,8 +41,7 @@ function enterHub(me, justJoined) {
   const n = me.guests;
   $('guests').textContent = n === 1 ? "You're the only one here so far."
                                      : `${n} phones around the fire.`;
-  $('portal-link').textContent = location.host;
-  // Backup address, in case a phone's browser still won't open camp.fun.
+  // Backup address, for older Android phones that can't look up .local names.
   const ip = $('portal-ip');
   ip.hidden = location.hostname === ip.dataset.ip;
   // Only worth saying right after joining - that's when the OS pop-up is open.
@@ -90,7 +89,7 @@ $('join-form').addEventListener('submit', async (event) => {
     // A real page load, not just swapping views: the iPhone's sign-in sheet only
     // re-checks "am I online?" after a page loads. The box released this phone
     // when it joined, so that check now passes and the sheet's Cancel turns into
-    // Done - and iOS starts using this Wi-Fi properly, so camp.fun works.
+    // Done - and iOS re-checks this Wi-Fi and lets the real browser use it.
     location.replace('/?joined=1');
     return;
   } catch {
