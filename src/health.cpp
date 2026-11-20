@@ -29,7 +29,7 @@ volatile uint16_t peakPages = 0;
 
 uint32_t lastSampleMs = 0;
 uint32_t lastLogMs = 0;
-health::Level lastLevel = health::Level::Ok;
+health::Level loggedLevel = health::Level::Ok;  // the level in the last [health] line
 
 health::Sample take() {
   health::Sample s;
@@ -106,14 +106,16 @@ void loop() {
   if (s.phones > peakPhones) peakPhones = s.phones;
   if (s.pages > peakPages) peakPages = s.pages;
 
-  // Log on schedule, or straight away when things get worse.
+  // Log on schedule, or straight away when it's worse than the last line
+  // said. Comparing with the last *logged* level (not last second's) means
+  // a value flapping across a threshold prints once, not every flip.
   const Level level = verdict(s);
-  const bool worse = static_cast<uint8_t>(level) > static_cast<uint8_t>(lastLevel);
+  const bool worse = static_cast<uint8_t>(level) > static_cast<uint8_t>(loggedLevel);
   if (worse || lastLogMs == 0 || now - lastLogMs >= kLogEveryMs) {
     log(s, level);
     lastLogMs = now ? now : 1;
+    loggedLevel = level;
   }
-  lastLevel = level;
 }
 
 }  // namespace health

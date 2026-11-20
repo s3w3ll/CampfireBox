@@ -4,6 +4,7 @@
 #include <pixel_board.h>
 
 #include <algorithm>
+#include <iterator>
 #include <map>
 #include <mutex>
 #include <vector>
@@ -43,8 +44,8 @@ uint32_t waitFor(uint32_t ip) {
   return elapsed >= kCooldownMs ? 0 : kCooldownMs - elapsed;
 }
 
-// Which pixel this phone may undo, or -1. Only while it still shows the
-// phone's colour: once someone paints over it, it's theirs.
+// Which pixel this phone may undo, or -1. paint() drops the entry as soon as
+// anyone else paints that square; the colour check here is a second guard.
 int undoIndex(uint32_t ip) {
   auto it = lastPixel.find(ip);
   if (it == lastPixel.end()) return -1;
@@ -165,6 +166,11 @@ void paint(AsyncWebSocketClient* client, JsonDocument& msg) {
   if (!changed) return;  // same colour already there (or off the board): no charge
 
   lastPaintMs[ip] = millis();
+  // Painting over someone's pixel makes it yours: they can't undo it any more,
+  // even if a later paint happens to bring their colour back.
+  for (auto it = lastPixel.begin(); it != lastPixel.end();) {
+    it = it->first != ip && it->second.index == index ? lastPixel.erase(it) : std::next(it);
+  }
   lastPixel[ip] = {index, before, static_cast<uint8_t>(color)};
   announce(client, index, color, false);
   // After the broadcast, so the phone hears about its own pixel first and

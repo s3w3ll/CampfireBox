@@ -77,6 +77,10 @@ std::vector<uint32_t> usedWords;  // indices into guess::kWords
 uint32_t phaseStartMs = 0;
 uint32_t phaseLenMs = 0;
 int correct = 0;
+// Phones that could guess this turn: everyone but the drawer when drawing
+// started, plus anyone who arrives and guesses mid-turn - so the scoring
+// rules always get correct <= guessers.
+std::vector<uint32_t> turnGuessers;
 int guessersThisTurn = 0;
 
 std::vector<Stroke> strokes;
@@ -271,8 +275,10 @@ void startDrawing(size_t choice) {
   revealed.assign(word.size(), false);
   hintsGiven = 0;
   correct = 0;
-  const std::vector<uint32_t> present = presentIps();
-  guessersThisTurn = static_cast<int>(present.size()) - (contains(present, drawerIp) ? 1 : 0);
+  turnGuessers.clear();
+  for (uint32_t ip : presentIps())
+    if (ip != drawerIp) turnGuessers.push_back(ip);
+  guessersThisTurn = static_cast<int>(turnGuessers.size());
   setPhase(Phase::Drawing, kDrawMs);
   broadcastState();
 }
@@ -378,6 +384,10 @@ const char* guessWord(uint32_t ip, JsonDocument& msg) {
   addPlayerIfNew(ip);
   Player* me = findPlayer(ip);
   if (me->guessed) return "You've got it - no spoilers!";
+  if (!contains(turnGuessers, ip)) {  // arrived mid-turn: they're a guesser now too
+    turnGuessers.push_back(ip);
+    guessersThisTurn = static_cast<int>(turnGuessers.size());
+  }
 
   if (guess::isCorrect(text, word)) {
     const int pts = std::max(0, draw_guess::guesserPoints(correct, guessersThisTurn, msLeft(), kDrawMs));
