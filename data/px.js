@@ -22,8 +22,9 @@ const RGB = PALETTE.map(([hex]) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i 
 let hub = null;
 let live = new Uint8Array(W * H);  // what the box says the board is now
 let color = 5;
-let cooldownMs = 5000;
+let cooldownMs = 2000;
 let readyAt = 0;
+let undoIndex = -1;  // the pixel the box says we can take back, or -1
 let replay = null;  // running time-lapse, or null
 let errorTimer = 0;
 
@@ -78,6 +79,17 @@ canvas.addEventListener('click', (event) => {
   const i = y * W + x;
   if (live[i] === color) return;  // already that colour: don't waste your turn
   if (hub) hub.send({ t: 'px.set', i, c: color });
+});
+
+function setUndo(index) {
+  undoIndex = index ?? -1;
+  $('undo').disabled = undoIndex < 0;
+}
+
+$('undo').addEventListener('click', () => {
+  if (!hub || undoIndex < 0) return;
+  $('undo').disabled = true;  // no double taps; the box's reply sets it again
+  hub.send({ t: 'px.undo' });
 });
 
 function tickCooldown() {
@@ -167,16 +179,21 @@ function onMessage(msg) {
       live = fromHex(msg.pixels);
       cooldownMs = msg.cooldown;
       readyAt = Date.now() + msg.wait;
+      setUndo(msg.undo);
       if (!replay) draw(live);
       tickCooldown();
       break;
     case 'px.set':
       live[msg.i] = msg.c;
       if (!replay) drawPixel(msg.i, msg.c);
-      $('activity').textContent = `${msg.by} painted a pixel`;
+      // Painted over by anyone: it's not ours to take back any more. (Our own
+      // fresh pixel arrives here first; the px.wait right after re-arms Undo.)
+      if (msg.i === undoIndex) setUndo(-1);
+      $('activity').textContent = msg.undo ? `${msg.by} took back a pixel` : `${msg.by} painted a pixel`;
       break;
     case 'px.wait':
       readyAt = Date.now() + msg.ms;
+      setUndo(msg.undo);
       tickCooldown();
       break;
     case 'px.replay':

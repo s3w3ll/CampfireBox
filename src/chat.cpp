@@ -190,7 +190,7 @@ void onPresenceChanged(uint32_t leavingClientId) {
 
   String out;
   serializeJson(doc, out);
-  hub::forEachClient([&](AsyncWebSocketClient& c) { c.text(out); }, leavingClientId,
+  hub::forEachClient([&](AsyncWebSocketClient& c) { hub::noteSent(out.length(), c.text(out)); }, leavingClientId,
                      hub::TOPIC_CHAT);
 }
 

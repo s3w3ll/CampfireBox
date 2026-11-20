@@ -28,6 +28,20 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path.startswith("/api/me"):
             return self.send_json(200, {"nick": guests.get(self.client_address[0]),
                                         "guests": max(1, len(guests))})
+        if self.path.startswith("/api/health"):
+            # Made-up numbers in the shape the box sends, drifting a little.
+            import random
+            largest = random.choice([96, 88, 61, 34, 18]) * 1024
+            level = "OK" if largest >= 40 * 1024 else "TIGHT" if largest >= 20 * 1024 else "DANGER"
+            return self.send_json(200, {
+                "level": level, "uptimeMs": 74 * 60 * 1000,
+                "freeBytes": 182 * 1024, "totalBytes": 290 * 1024,
+                "largestBlock": largest, "lowestLargest": 18 * 1024, "lowestFree": 131 * 1024,
+                "phones": 7, "maxPhones": 10, "peakPhones": 9,
+                "pages": 11, "peakPages": 14, "connectionLimit": 16,
+                "biggestMessage": 25_400, "dropped": random.choice([0, 0, 3]),
+                "psramBytes": 0,
+            })
         return super().do_GET()
 
     def do_POST(self):

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#120d0a">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <title>Box health</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <header class="brand">
+      <a href="/" class="back" aria-label="Back to camp">←</a>
+      <h1>Box health</h1>
+    </header>
+
+    <p class="health-banner" id="banner" data-level="">Checking…</p>
+
+    <section class="gauges" aria-label="Memory and connections">
+      <div class="gauge">
+        <p class="gauge-label">Largest free block</p>
+        <p class="gauge-value" id="largest">–</p>
+        <p class="gauge-note" id="largest-note">&nbsp;</p>
+      </div>
+      <div class="gauge">
+        <p class="gauge-label">Free memory</p>
+        <p class="gauge-value" id="free">–</p>
+        <div class="gauge-bar"><span id="free-bar"></span></div>
+        <p class="gauge-note" id="free-note">&nbsp;</p>
+      </div>
+      <div class="gauge">
+        <p class="gauge-label">Phones on the Wi-Fi</p>
+        <p class="gauge-value" id="phones">–</p>
+        <div class="gauge-bar"><span id="phones-bar"></span></div>
+        <p class="gauge-note" id="phones-note">&nbsp;</p>
+      </div>
+      <div class="gauge">
+        <p class="gauge-label">Pages open</p>
+        <p class="gauge-value" id="pages">–</p>
+        <div class="gauge-bar"><span id="pages-bar"></span></div>
+        <p class="gauge-note" id="pages-note">&nbsp;</p>
+      </div>
+      <div class="gauge">
+        <p class="gauge-label">Biggest message</p>
+        <p class="gauge-value" id="biggest">–</p>
+        <p class="gauge-note">largest single update sent since start-up</p>
+      </div>
+      <div class="gauge">
+        <p class="gauge-label">Missed messages</p>
+        <p class="gauge-value" id="dropped">–</p>
+        <p class="gauge-note" id="dropped-note">a phone fell too far behind</p>
+      </div>
+    </section>
+
+    <details class="rules">
+      <summary>What these mean</summary>
+      <ul>
+        <li><strong>Largest free block</strong> matters most. Every message needs one piece of memory its own size, so if this drops near the biggest message, the box can fail even with plenty free in total.</li>
+        <li><strong>Pages open:</strong> each open Campfire page keeps a connection. The box can hold about 16 at once, and loading a page briefly needs one more.</li>
+        <li><strong>Missed messages</strong> should stay at 0. If it climbs, a phone couldn't keep up and may have been disconnected.</li>
+        <li>"Lowest" numbers are the worst moment since the box started.</li>
+      </ul>
+    </details>
+    <p class="muted health-uptime" id="uptime"></p>
+  </main>
+  <script src="/health.js"></script>
+</body>
+</html>

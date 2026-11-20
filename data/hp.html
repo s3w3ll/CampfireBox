@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#120d0a">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Campfire">
+  <title>Hot Potato</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <header class="brand">
+      <a href="/" class="back" aria-label="Back to camp">←</a>
+      <h1>Hot Potato</h1>
+    </header>
+    <p id="offline" class="offline" hidden>Lost the campfire - reconnecting…</p>
+
+    <p id="status" class="lead" aria-live="polite">Connecting…</p>
+
+    <div id="stage" class="hp-stage" data-heat="0">
+      <div id="potato" class="hp-potato" aria-hidden="true">🥔</div>
+      <p id="heat" class="hp-heat"></p>
+    </div>
+    <p id="note" class="hp-note" aria-live="polite"></p>
+
+    <!-- Only while you're holding it -->
+    <section id="pass" class="hp-pass" hidden>
+      <p class="hp-pass-title">Pass it to…</p>
+      <div id="targets" class="hp-targets"></div>
+    </section>
+
+    <!-- Lobby / after a game -->
+    <section id="lobby" hidden>
+      <button type="button" id="start">Start game</button>
+      <p class="muted" id="lobby-note"></p>
+    </section>
+
+    <p id="error" class="error" role="alert"></p>
+
+    <ol id="players" class="dg-players" aria-label="Players"></ol>
+
+    <details class="rules">
+      <summary>How to play</summary>
+      <ul>
+        <li>Everyone on this page plays. Somebody starts with the potato.</li>
+        <li>If it's yours, tap a name to pass it on - fast!</li>
+        <li>It's on a secret fuse. It gets <strong>warm</strong>, then <strong>hot</strong>, then <strong>scorching</strong>… then BOOM. Whoever's holding it is out.</li>
+        <li>Last one standing wins. Turn your sound on for the ticking.</li>
+      </ul>
+    </details>
+  </main>
+  <script src="/camp.js"></script>
+  <script src="/hp.js"></script>
+</body>
+</html>

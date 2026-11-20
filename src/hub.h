@@ -15,7 +15,7 @@
 // page that said hello also gets "alert" messages (shout-outs, rings).
 namespace hub {
 
-enum Topic : uint8_t {
+enum Topic : uint16_t {
   TOPIC_ANY = 0,
   TOPIC_TTT = 1 << 0,
   TOPIC_CHAT = 1 << 1,
@@ -24,7 +24,8 @@ enum Topic : uint8_t {
   TOPIC_ALERT = 1 << 4,  // the shout-out page (people list)
   TOPIC_TOOLS = 1 << 5,  // timers & polls
   TOPIC_DG = 1 << 6,     // draw & guess
-  TOPIC_SNL = 1 << 7,    // snakes & ladders (last free bit of uint8_t)
+  TOPIC_SNL = 1 << 7,    // snakes & ladders
+  TOPIC_HP = 1 << 8,     // hot potato
 };
 
 void begin(AsyncWebServer& server);  // register before the captive catch-all
@@ -38,7 +39,7 @@ void sendError(AsyncWebSocketClient* client, const char* msg);
 // disconnecting). Client ids start at 1.
 // Web-server callbacks only - it walks the library's client list.
 void forEachClient(const std::function<void(AsyncWebSocketClient&)>& fn, uint32_t skipId = 0,
-                   uint8_t topic = TOPIC_ANY);
+                   uint16_t topic = TOPIC_ANY);
 
 // Does this phone have at least one live page open?
 bool isConnected(IPAddress ip, uint32_t skipId = 0);
@@ -50,10 +51,18 @@ bool isConnected(IPAddress ip, uint32_t skipId = 0);
 
 // fn(clientId, phoneIp) for each page subscribed to `topic` (every page
 // that said hello for TOPIC_ANY). fn runs with no hub lock held.
-void forEachSubscriber(uint8_t topic, const std::function<void(uint32_t id, uint32_t ip)>& fn,
+void forEachSubscriber(uint16_t topic, const std::function<void(uint32_t id, uint32_t ip)>& fn,
                        uint32_t skipId = 0);
 void sendText(uint32_t clientId, const String& text);
-void broadcast(uint8_t topic, const String& text, uint32_t skipId = 0);
-void broadcast(uint8_t topic, const JsonDocument& doc, uint32_t skipId = 0);
+void broadcast(uint16_t topic, const String& text, uint32_t skipId = 0);
+void broadcast(uint16_t topic, const JsonDocument& doc, uint32_t skipId = 0);
+
+// ---- Health numbers (safe from any task) ----
+// Every send above records itself. Code that calls client.text() directly
+// should report with noteSent(bytes, whatText()Returned).
+void noteSent(size_t bytes, bool queued);
+size_t pageCount();          // pages that said hello and are still open
+uint32_t biggestMessage();   // largest single message sent since boot, bytes
+uint32_t droppedMessages();  // sends refused because a phone had too many queued
 
 }  // namespace hub

@@ -1,5 +1,6 @@
 #include "hub.h"
 
+#include <atomic>
 #include <map>
 #include <mutex>
 #include <vector>
@@ -12,6 +13,7 @@
 #include "chat.h"
 #include "draw_guess.h"
 #include "guests.h"
+#include "hp_table.h"
 #include "snl_table.h"
 #include "ttt_table.h"
 
@@ -22,13 +24,17 @@ AsyncWebSocket ws("/ws");
 // Every page that said hello: client id -> its topics and phone IP.
 // Written on the web task (hello / disconnect), read from loop() too.
 struct Sub {
-  uint8_t topics;
+  uint16_t topics;
   uint32_t ip;
 };
 std::map<uint32_t, Sub> subscriptions;
 std::mutex subsLock;
 
-uint8_t topicsOf(uint32_t id) {
+// Health counters. Sends happen on the web task AND in loop(), so atomics.
+std::atomic<uint32_t> biggestSent{0};
+std::atomic<uint32_t> dropped{0};
+
+uint16_t topicsOf(uint32_t id) {
   std::lock_guard<std::mutex> guard(subsLock);
   auto it = subscriptions.find(id);
   return it == subscriptions.end() ? 0 : it->second.topics;
@@ -44,12 +50,13 @@ void presenceChanged(uint32_t leavingId) {
   camp_tools::onPresenceChanged(leavingId);
   draw_guess::onPresenceChanged(leavingId);
   snl_table::onPresenceChanged(leavingId);
+  hp_table::onPresenceChanged(leavingId);
 }
 
 void handleHello(AsyncWebSocketClient* client, JsonDocument& msg) {
   camptime::setFromPhone(msg["now"] | 0.0);
 
-  uint8_t topics = hub::TOPIC_ANY;
+  uint16_t topics = hub::TOPIC_ANY;
   for (JsonVariant v : msg["subs"].as<JsonArray>()) {
     const char* name = v | "";
     if (strcmp(name, "ttt") == 0) topics |= hub::TOPIC_TTT;
@@ -60,6 +67,7 @@ void handleHello(AsyncWebSocketClient* client, JsonDocument& msg) {
     if (strcmp(name, "tools") == 0) topics |= hub::TOPIC_TOOLS;
     if (strcmp(name, "dg") == 0) topics |= hub::TOPIC_DG;
     if (strcmp(name, "snl") == 0) topics |= hub::TOPIC_SNL;
+    if (strcmp(name, "hp") == 0) topics |= hub::TOPIC_HP;
   }
   {
     std::lock_guard<std::mutex> guard(subsLock);
@@ -92,6 +100,7 @@ void handleMessage(AsyncWebSocketClient* client, const uint8_t* data, size_t len
   if (strncmp(type, "tools.", 6) == 0) return camp_tools::handle(client, type + 6, msg);
   if (strncmp(type, "dg.", 3) == 0) return draw_guess::handle(client, type + 3, msg);
   if (strncmp(type, "snl.", 4) == 0) return snl_table::handle(client, type + 4, msg);
+  if (strncmp(type, "hp.", 3) == 0) return hp_table::handle(client, type + 3, msg);
   hub::sendError(client, "Unknown message");
 }
 
@@ -134,7 +143,7 @@ void loop() { ws.cleanupClients(); }
 void send(AsyncWebSocketClient* client, const JsonDocument& doc) {
   String out;
   serializeJson(doc, out);
-  client->text(out);
+  noteSent(out.length(), client->text(out));
 }
 
 void sendError(AsyncWebSocketClient* client, const char* msg) {
@@ -145,7 +154,7 @@ void sendError(AsyncWebSocketClient* client, const char* msg) {
 }
 
 void forEachClient(const std::function<void(AsyncWebSocketClient&)>& fn, uint32_t skipId,
-                   uint8_t topic) {
+                   uint16_t topic) {
   for (auto& c : ws.getClients()) {
     if (c.id() == skipId || c.status() != WS_CONNECTED) continue;
     if (topic != TOPIC_ANY && !(topicsOf(c.id()) & topic)) continue;
@@ -159,7 +168,7 @@ bool isConnected(IPAddress ip, uint32_t skipId) {
   return found;
 }
 
-void forEachSubscriber(uint8_t topic, const std::function<void(uint32_t, uint32_t)>& fn,
+void forEachSubscriber(uint16_t topic, const std::function<void(uint32_t, uint32_t)>& fn,
                        uint32_t skipId) {
   // Copy under the lock, call outside it: fn may send, or take other locks.
   std::vector<std::pair<uint32_t, uint32_t>> targets;
@@ -174,16 +183,36 @@ void forEachSubscriber(uint8_t topic, const std::function<void(uint32_t, uint32_
   for (const auto& t : targets) fn(t.first, t.second);
 }
 
-void sendText(uint32_t clientId, const String& text) { ws.text(clientId, text); }
-
-void broadcast(uint8_t topic, const String& text, uint32_t skipId) {
-  forEachSubscriber(topic, [&](uint32_t id, uint32_t) { ws.text(id, text); }, skipId);
+void sendText(uint32_t clientId, const String& text) {
+  noteSent(text.length(), ws.text(clientId, text));
 }
 
-void broadcast(uint8_t topic, const JsonDocument& doc, uint32_t skipId) {
+void broadcast(uint16_t topic, const String& text, uint32_t skipId) {
+  forEachSubscriber(
+      topic, [&](uint32_t id, uint32_t) { noteSent(text.length(), ws.text(id, text)); }, skipId);
+}
+
+void broadcast(uint16_t topic, const JsonDocument& doc, uint32_t skipId) {
   String out;
   serializeJson(doc, out);
   broadcast(topic, out, skipId);
 }
+
+void noteSent(size_t bytes, bool queued) {
+  if (!queued) dropped.fetch_add(1, std::memory_order_relaxed);
+  // Keep the maximum: retry if another task raised it in between.
+  uint32_t seen = biggestSent.load(std::memory_order_relaxed);
+  const uint32_t b = static_cast<uint32_t>(bytes);
+  while (b > seen && !biggestSent.compare_exchange_weak(seen, b, std::memory_order_relaxed)) {
+  }
+}
+
+size_t pageCount() {
+  std::lock_guard<std::mutex> guard(subsLock);
+  return subscriptions.size();
+}
+
+uint32_t biggestMessage() { return biggestSent.load(std::memory_order_relaxed); }
+uint32_t droppedMessages() { return dropped.load(std::memory_order_relaxed); }
 
 }  // namespace hub

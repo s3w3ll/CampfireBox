@@ -40,9 +40,10 @@
 
       <div id="popup-hint" class="hint" hidden>
         <strong>In a pop-up window?</strong>
-        Tap <em>Done</em> (iPhone) or close it (Android), then open
-        <a id="portal-link" href="/"></a> in your normal browser.
-        You'll still be signed in.
+        Tap <em>Done</em> at the top (iPhone) or close it (Android). Then open Safari or
+        Chrome and go to <a id="portal-link" href="/"></a>. You'll still be signed in.
+        <span id="portal-ip" data-ip="192.168.4.1">If that won't load, use
+        <a href="http://192.168.4.1/">192.168.4.1</a>.</span>
       </div>
 
       <h2 class="tile-group">Hang out</h2>
@@ -59,6 +60,9 @@
       <nav class="tiles" aria-label="Games">
         <a class="tile" href="/dg.html">
           <span class="icon" aria-hidden="true">🖍️</span>Draw &amp; Guess<small>2+ players</small>
+        </a>
+        <a class="tile" href="/hp.html">
+          <span class="icon" aria-hidden="true">🥔</span>Hot Potato<small>pass it, fast!</small>
         </a>
         <a class="tile" href="/ttt.html">
           <span class="icon" aria-hidden="true">⭕</span>Tic-Tac-Toe<small>tokens fade!</small>
@@ -93,6 +97,7 @@
         <p>Have them point their phone's camera at this code to join the Wi-Fi.</p>
         <img src="/join-qr.svg" alt="QR code that joins the Campfire Box Wi-Fi" loading="lazy">
       </details>
+      <p class="health-link"><a href="/health.html">📈 Box health</a></p>
     </section>
   </main>
   <script src="/camp.js"></script>

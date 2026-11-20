@@ -41,8 +41,10 @@ function enterHub(me, justJoined) {
   const n = me.guests;
   $('guests').textContent = n === 1 ? "You're the only one here so far."
                                      : `${n} phones around the fire.`;
-  const link = $('portal-link');
-  link.textContent = location.host;
+  $('portal-link').textContent = location.host;
+  // Backup address, in case a phone's browser still won't open camp.fun.
+  const ip = $('portal-ip');
+  ip.hidden = location.hostname === ip.dataset.ip;
   // Only worth saying right after joining - that's when the OS pop-up is open.
   $('popup-hint').hidden = !justJoined;
   $('home-tip').hidden = !shouldShowHomeTip({ standalone, justJoined, visits: countVisit() });
@@ -57,9 +59,12 @@ async function getMe() {
 }
 
 async function init() {
+  // Arrived here straight from the join form (see the submit handler)?
+  const justJoined = new URLSearchParams(location.search).has('joined');
+  if (justJoined) history.replaceState(null, '', '/');
   try {
     const me = await getMe();
-    if (me.nick) enterHub(me, false);
+    if (me.nick) enterHub(me, justJoined);
     else show('join');
   } catch {
     show('join');
@@ -82,7 +87,12 @@ $('join-form').addEventListener('submit', async (event) => {
       error.textContent = data.error || 'Something went wrong - try again.';
       return;
     }
-    enterHub(await getMe(), true);
+    // A real page load, not just swapping views: the iPhone's sign-in sheet only
+    // re-checks "am I online?" after a page loads. The box released this phone
+    // when it joined, so that check now passes and the sheet's Cancel turns into
+    // Done - and iOS starts using this Wi-Fi properly, so camp.fun works.
+    location.replace('/?joined=1');
+    return;
   } catch {
     error.textContent = "Can't reach the Campfire Box - are you still on its Wi-Fi?";
   } finally {

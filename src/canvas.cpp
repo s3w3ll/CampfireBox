@@ -14,9 +14,9 @@
 
 namespace {
 
-// One pixel per person every 5 s. Without a cooldown the fastest thumb
+// One pixel per person every 2 s. Without a cooldown the fastest thumb
 // paints the whole board; with one, people have to cooperate (or scheme).
-constexpr uint32_t kCooldownMs = 5000;
+constexpr uint32_t kCooldownMs = 2000;
 constexpr uint32_t kSaveEveryMs = 30000;
 constexpr const char* kFile = "/pixels.bin";
 
@@ -25,7 +25,15 @@ std::mutex boardLock;  // painting happens on the web task, saving in loop()
 bool dirty = false;
 uint32_t lastSaveMs = 0;
 
+// Each phone's most recent pixel, so it can take it back.
+struct LastPixel {
+  int index;
+  uint8_t before;  // colour to put back
+  uint8_t after;   // colour this phone painted
+};
+
 std::map<uint32_t, uint32_t> lastPaintMs;  // phone IP -> millis() of last pixel
+std::map<uint32_t, LastPixel> lastPixel;   // phone IP -> pixel it can undo
 std::vector<uint32_t> wipeVotes;           // phone IPs
 
 uint32_t waitFor(uint32_t ip) {
@@ -35,15 +43,40 @@ uint32_t waitFor(uint32_t ip) {
   return elapsed >= kCooldownMs ? 0 : kCooldownMs - elapsed;
 }
 
+// Which pixel this phone may undo, or -1. Only while it still shows the
+// phone's colour: once someone paints over it, it's theirs.
+int undoIndex(uint32_t ip) {
+  auto it = lastPixel.find(ip);
+  if (it == lastPixel.end()) return -1;
+  std::lock_guard<std::mutex> guard(boardLock);
+  return board.get(it->second.index) == it->second.after ? it->second.index : -1;
+}
+
+// The phone's own status: how long until it can paint, and what it can undo.
 void sendWait(AsyncWebSocketClient* client, uint32_t ms) {
   JsonDocument doc;
   doc["t"] = "px.wait";
   doc["ms"] = ms;
+  doc["undo"] = undoIndex(static_cast<uint32_t>(client->remoteIP()));
   hub::send(client, doc);
 }
 
 void broadcastText(const String& out) {
-  hub::forEachClient([&](AsyncWebSocketClient& c) { c.text(out); }, 0, hub::TOPIC_PX);
+  hub::forEachClient([&](AsyncWebSocketClient& c) { hub::noteSent(out.length(), c.text(out)); }, 0, hub::TOPIC_PX);
+}
+
+// Tell everyone with the board open that a pixel changed.
+void announce(AsyncWebSocketClient* client, int index, int color, bool undo) {
+  const guests::Guest* me = guests::find(client->remoteIP());
+  JsonDocument doc;
+  doc["t"] = "px.set";
+  doc["i"] = index;
+  doc["c"] = color;
+  doc["by"] = me ? me->nick : String("?");
+  if (undo) doc["undo"] = true;
+  String out;
+  serializeJson(doc, out);
+  broadcastText(out);
 }
 
 // Distinct phones that currently have the board open.
@@ -64,6 +97,7 @@ void wipe(int votes, int viewerCount) {
     board.clear();
     dirty = true;
   }
+  lastPixel.clear();  // nothing left to take back
   wipeVotes.clear();
   chat::postSystem("🧹 The pixel board was wiped clean (" + String(votes) + " of " +
                    String(viewerCount) + " voted)");
@@ -108,25 +142,47 @@ void paint(AsyncWebSocketClient* client, JsonDocument& msg) {
   const int color = msg["c"] | -1;
   if (color < 0 || color >= pixels::kColors) return hub::sendError(client, "Bad colour");
   bool changed;
+  uint8_t before = 0;
   {
     std::lock_guard<std::mutex> guard(boardLock);
+    if (index >= 0 && index < pixels::kPixels) before = board.get(index);
     changed = board.set(index, static_cast<uint8_t>(color));
     dirty |= changed;
   }
   if (!changed) return;  // same colour already there (or off the board): no charge
 
   lastPaintMs[ip] = millis();
+  lastPixel[ip] = {index, before, static_cast<uint8_t>(color)};
+  announce(client, index, color, false);
+  // After the broadcast, so the phone hears about its own pixel first and
+  // then learns it can undo it.
   sendWait(client, kCooldownMs);
+}
 
-  const guests::Guest* me = guests::find(client->remoteIP());
-  JsonDocument doc;
-  doc["t"] = "px.set";
-  doc["i"] = index;
-  doc["c"] = color;
-  doc["by"] = me ? me->nick : String("?");
-  String out;
-  serializeJson(doc, out);
-  broadcastText(out);
+// Take back this phone's last pixel and recharge it straight away. Safe to
+// give for free: the pixel comes off the board, so it never nets more than
+// one pixel per cooldown.
+void undo(AsyncWebSocketClient* client) {
+  const uint32_t ip = static_cast<uint32_t>(client->remoteIP());
+  auto it = lastPixel.find(ip);
+  if (it == lastPixel.end()) return hub::sendError(client, "Nothing to undo");
+  const LastPixel last = it->second;
+  lastPixel.erase(it);  // one undo per pixel
+
+  bool undone = false;
+  {
+    std::lock_guard<std::mutex> guard(boardLock);
+    if (board.get(last.index) == last.after) undone = board.set(last.index, last.before);
+    dirty |= undone;
+  }
+  if (!undone) {
+    sendWait(client, waitFor(ip));  // turns the phone's Undo button off
+    return hub::sendError(client, "Someone painted over that pixel - it's theirs now.");
+  }
+
+  lastPaintMs.erase(ip);  // recharged
+  announce(client, last.index, last.before, true);
+  sendWait(client, 0);
 }
 
 void sendReplay(AsyncWebSocketClient* client) {
@@ -196,6 +252,7 @@ void loop() {
 
 void handle(AsyncWebSocketClient* client, const char* action, JsonDocument& msg) {
   if (strcmp(action, "set") == 0) return paint(client, msg);
+  if (strcmp(action, "undo") == 0) return undo(client);
   if (strcmp(action, "replay") == 0) return sendReplay(client);
   if (strcmp(action, "vote") == 0) return vote(client, msg);
   hub::sendError(client, "Unknown pixel board action");
@@ -212,6 +269,7 @@ void sendBoard(AsyncWebSocketClient* client) {
   doc["h"] = pixels::kHeight;
   doc["cooldown"] = kCooldownMs;
   doc["wait"] = waitFor(static_cast<uint32_t>(client->remoteIP()));
+  doc["undo"] = undoIndex(static_cast<uint32_t>(client->remoteIP()));
   hub::send(client, doc);
 }
 

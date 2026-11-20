@@ -6,11 +6,12 @@
 // The camp pixel board: everyone paints on one shared 32x32 picture.
 //
 // Phone -> box:  {"t":"px.set","i":<0-1023>,"c":<0-15>}
+//                {"t":"px.undo"}                 (take back your last pixel, recharges you)
 //                {"t":"px.replay"}               (ask for the time-lapse)
 //                {"t":"px.vote","on":true|false} (vote to wipe the board)
-// Box -> phone:  {"t":"px.board","pixels":"<1024 hex digits>","cooldown":ms,"wait":ms}
-//                {"t":"px.set","i":..,"c":..,"by":"Sam"}
-//                {"t":"px.wait","ms":..}         (your cooldown)
+// Box -> phone:  {"t":"px.board","pixels":"<1024 hex digits>","cooldown":ms,"wait":ms,"undo":i}
+//                {"t":"px.set","i":..,"c":..,"by":"Sam"[,"undo":true]}
+//                {"t":"px.wait","ms":..,"undo":i} (your cooldown; i = pixel you can undo, or -1)
 //                {"t":"px.replay","base":"<hex>","log":"<hex>"}
 //                {"t":"px.votes","votes":n,"viewers":n,"mine":bool}
 namespace canvas {

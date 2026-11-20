@@ -17,6 +17,8 @@
 #include "config.h"
 #include "draw_guess.h"
 #include "guests.h"
+#include "health.h"
+#include "hp_table.h"
 #include "hub.h"
 
 static AsyncWebServer server(80);
@@ -91,6 +93,7 @@ void setup() {
 
   startHotspot();
   registerApi();
+  health::begin(server);  // /api/health + the [health] line in the serial log
   hub::begin(server);  // WebSocket at /ws for live games (and later chat)
 
   // Web files from data/, but only for requests addressed to us. Requests
@@ -114,5 +117,7 @@ void loop() {
   canvas::loop();
   camp_tools::loop();
   draw_guess::loop();
+  hp_table::loop();
+  health::loop();
   delay(2);
 }
