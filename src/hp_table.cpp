@@ -156,6 +156,7 @@ const char* start() {
 const char* passTo(uint32_t ip, JsonDocument& msg) {
   const int from = playerOf(ip);
   const int to = msg["to"] | potato::kNobody;
+  if (game.phase() == Phase::Lobby) return "No game running - tap Start game";
   if (from == potato::kNobody) return "You're watching this game - join the next one";
   if (to >= 0 && to < game.players() && game.alive(to) && !contains(presentIps(), seatIps[to])) {
     return "They're not on this page right now - pick someone else";

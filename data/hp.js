@@ -78,7 +78,7 @@ function statusText(s, nick, me) {
       return s.players.length < 2 ? 'Waiting for at least 2 people on this page…'
                                   : 'Everyone on this page plays. Ready?';
     case 'live':
-      if (s.holder === me) return "🔥 You've got the potato - pass it!";
+      if (me >= 0 && s.holder === me) return "🔥 You've got the potato - pass it!";
       if (watching) return `${nick(s.holder)} has the potato. You're watching - join the next game.`;
       if (out) return `${nick(s.holder)} has the potato. You're out - cheer them on!`;
       return `${nick(s.holder)} has the potato`;
@@ -139,7 +139,9 @@ function render(s) {
   const wasHolding = prev && prev.phase === 'live' && prev.you >= 0 && prev.holder === prev.you;
 
   $('status').textContent = statusText(s, nick, me);
-  $('note').textContent = s.phase === 'live' ? s.note : '';
+  // Live: who passed to whom. Lobby: why the last game ended, if it ended
+  // early (e.g. people walked off). Boom/over put the note in the status line.
+  $('note').textContent = s.phase === 'live' || s.phase === 'lobby' ? s.note : '';
 
   const stage = $('stage');
   stage.dataset.heat = s.phase === 'live' ? String(s.heat) : '0';
