@@ -20,9 +20,9 @@ namespace canvas {
 //
 // `votes` >= 1 and `viewers` >= 1 whenever this is called.
 bool wipeVotePasses(int votes, int viewers) {
-  // TODO(you): pick a rule (about 2-5 lines). Placeholder: anyone, instantly.
-  (void)viewers;
-  return votes >= 1;
+  // Simple majority of the phones that have the board open: more than half.
+  // 3 viewers need 2 votes, 4 need 3. Ties fail, so 1 of 2 isn't enough.
+  return votes * 2 > viewers;
 }
 
 }  // namespace canvas

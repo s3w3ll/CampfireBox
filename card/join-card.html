@@ -33,12 +33,7 @@
   .sign h1 { font-size: 24pt; }
   .sign .lead { font-size: 13pt; margin: 2mm 0 4mm; }
   .sign ol { font-size: 12pt; }
-  .sign .nfc-row { display: flex; align-items: center; gap: 5mm; margin-top: 5mm; }
-  .nfc {
-    flex: none; width: 30mm; height: 30mm; border-radius: 50%;
-    border: 0.6mm dashed #d9480f; display: grid; place-items: center; text-align: center;
-    font-size: 8.5pt; color: #d9480f; font-weight: 700; line-height: 1.2;
-  }
+  .sign .wifi { margin: 5mm 0 0; }
 
   /* Wallet cards: credit-card size, dashed outline to cut along. */
   .cards { display: grid; grid-template-columns: repeat(2, 85.6mm); gap: 6mm; justify-content: center; }
@@ -69,11 +64,7 @@
         <li>A page pops up: <strong>pick a name</strong>.</li>
         <li>No pop-up? Open <strong>campfire.local</strong> in your browser.</li>
       </ol>
-      <div class="nfc-row">
-        <div class="nfc">NFC<br>stick tag<br>here</div>
-        <p class="muted"><strong>Android:</strong> tap the back of your phone on the circle to join.<br>
-        <span class="net">Wi-Fi: CampfireBox (no password)</span></p>
-      </div>
+      <p class="muted wifi"><span class="net">Wi-Fi: CampfireBox (no password)</span></p>
     </div>
   </section>
 

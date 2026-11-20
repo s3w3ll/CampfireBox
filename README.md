@@ -37,7 +37,6 @@ Up to **10 phones** can join at once.
 | **USB cable** that fits the board | Micro-USB or USB-C, whichever the board has. It must be a **data** cable: many cheap "charging only" cables won't work. | — |
 | **USB phone power bank** | Any size. A 10,000 mAh bank should run the box for well over a day. | — |
 | A small box or bag *(optional)* | Anything that keeps the board dry and stops it touching metal. A food container works. | — |
-| NFC sticker *(optional)* | Lets kids join the Wi-Fi by tapping their phone on the box. | $1 |
 
 You also need a **computer** (Windows, Mac or Linux) for the one-time setup.
 
@@ -130,10 +129,6 @@ Open **`card/join-card.html`** in any web browser and print it. You get:
 
 There's also an **"Invite a friend"** QR code on the home page of the box itself.
 
-**Optional NFC sticker:** with a free app like *NFC Tools*, write a **Wi-Fi** record
-(network name `CampfireBox`, no password) to an NFC sticker and put it on the box.
-Kids can tap their phone on it to join.
-
 ---
 
 ## A word for parents: privacy and safety
@@ -144,7 +139,8 @@ Kids can tap their phone on it to join.
   remembers names by which phone they're on, and forgets them when it's switched off.
 - **What's saved:** the last 100 chat messages and the pixel board are kept on the
   board, so they survive a power-off. Kids can vote to wipe the pixel board from its page.
-  Out of the box, a single vote is enough; `src/canvas_wipe.cpp` changes that. To wipe
+  It takes a majority of the phones looking at the board, so one person can't erase
+  everyone's work (unless they're the only one there). To wipe
   everything, redo the *Upload Filesystem Image* step. That replaces everything stored
   on the box with a fresh copy.
 - **Anyone in Wi-Fi range can join** the network, because it's open, with no password, so
@@ -194,7 +190,7 @@ working default, so the box works fine if you never touch them. Changing one is 
 | `src/snl_overshoot.cpp` | Snakes & Ladders: what happens if you roll past 100? |
 | `src/dg_scoring.cpp` | Draw & Guess: how many points for a fast guess? |
 | `src/poll_close.cpp` | When does a poll end? |
-| `src/canvas_wipe.cpp` | How many votes does it take to wipe the pixel board? (Default: any one phone can.) |
+| `src/canvas_wipe.cpp` | How many votes does it take to wipe the pixel board? (Default: a majority of the phones looking at it.) |
 
 Each file has comments that explain the choices. Change it, then redo the **Upload**
 step (the web pages don't need re-uploading for these).
