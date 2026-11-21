@@ -17,12 +17,17 @@ namespace {
 constexpr bool kSixRollsAgain = true;
 constexpr size_t kMaxNameBytes = 20;
 constexpr int kColors = 6;  // the page has 6 token colours
+// Someone else may roll for a player, or take them off the board, only once
+// their phone has really been gone a while. A locked screen closes the
+// WebSocket in seconds, and losing your turn to that would be maddening.
+constexpr uint32_t kTurnGraceMs = 15000;
 
 struct Player {
   uint32_t pid;      // stable id the page uses (indexes shift when people leave)
   uint32_t ownerIp;  // the device that rolls for this player
   String name;
   uint8_t color;
+  uint32_t awaySinceMs;  // millis() since their phone went quiet; 0 = here
 };
 
 enum class Phase { Lobby, Playing, Won };
@@ -59,12 +64,28 @@ uint32_t busyLeft() {
   return left > 0 ? static_cast<uint32_t>(left) : 0;
 }
 
+// Has this player's phone been gone long enough for others to act for them?
+// The stamps are refreshed by every broadcast, and a phone going quiet always
+// causes one, so they are up to date whenever this is asked.
+bool longGone(const Player& p) {
+  return p.awaySinceMs != 0 && millis() - p.awaySinceMs > kTurnGraceMs;
+}
+
+// Remember since when each player's phone has had nothing open.
+void notePresence(uint32_t leavingId) {
+  const uint32_t now = millis();
+  for (Player& p : players) {
+    if (hub::isConnected(IPAddress(p.ownerIp), leavingId)) p.awaySinceMs = 0;
+    else if (p.awaySinceMs == 0) p.awaySinceMs = now;
+  }
+}
+
 // May this device roll right now? Its own player's turn - or the current
-// player's device has wandered off, so someone else can roll for them.
+// player's device wandered off a while ago, so someone can roll for them.
 bool mayRoll(uint32_t ip) {
   if (phase != Phase::Playing || players.empty()) return false;
   const Player& up = players[game.turn()];
-  return up.ownerIp == ip || !hub::isConnected(IPAddress(up.ownerIp));
+  return up.ownerIp == ip || longGone(up);
 }
 
 void buildState(JsonDocument& doc, uint32_t viewerIp, uint32_t leavingId) {
@@ -98,6 +119,7 @@ void buildState(JsonDocument& doc, uint32_t viewerIp, uint32_t leavingId) {
 }
 
 void broadcast(uint32_t leavingId) {
+  notePresence(leavingId);
   hub::forEachSubscriber(
       hub::TOPIC_SNL,
       [&](uint32_t id, uint32_t ip) {
@@ -144,14 +166,15 @@ const char* addPlayer(AsyncWebSocketClient* client, JsonDocument& msg) {
   for (const Player& p : players)
     if (p.name.equalsIgnoreCase(name)) return "Someone's already playing with that name";
   if (phase == Phase::Won) phase = Phase::Lobby;  // joining after a game: fresh start
-  players.push_back(Player{nextPid++, static_cast<uint32_t>(client->remoteIP()), name, freeColor()});
+  players.push_back(
+      Player{nextPid++, static_cast<uint32_t>(client->remoteIP()), name, freeColor(), 0});
   return nullptr;
 }
 
 const char* removePlayer(uint32_t ip, uint32_t pid) {
   const int i = indexOf(pid);
   if (i < 0) return nullptr;
-  if (players[i].ownerIp != ip && hub::isConnected(IPAddress(players[i].ownerIp))) {
+  if (players[i].ownerIp != ip && !longGone(players[i])) {
     return "Only the device that added them can remove them";
   }
   if (phase == Phase::Playing) game.removePlayer(i);

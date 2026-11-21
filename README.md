@@ -25,7 +25,7 @@ cable, you can build one.
 | 📣 | **Shout-out** | Send a message that pops up on every phone. "Dinner's ready!" also finds a lost phone. |
 | ⏰ | **Timers & Polls** | Shared countdowns and quick votes ("Pancakes or waffles?"). |
 
-Up to **10 phones** can join at once.
+Up to **8 phones** can join at once.
 
 ---
 
@@ -159,7 +159,7 @@ All the main settings are in **`src/config.h`**. Open it in VS Code:
 |---|---|
 | `SSID` | The Wi-Fi name kids see, e.g. `"Smith Family Camp"`. |
 | `PASSWORD` | `""` means open Wi-Fi. To add a password it must be **at least 8 characters**. |
-| `MAX_GUESTS` | How many phones can join (10 is about the board's limit). |
+| `MAX_GUESTS` | How many phones can join (8 is the box's limit; the comment in the file says why). |
 | `MDNS_NAME` and `LOCAL_HOST` | The web address. Change both together: `"smiths"` and `"smiths.local"`. |
 
 After changing any of these:
@@ -208,7 +208,7 @@ step (the web pages don't need re-uploading for these).
 | **`campfire.local` won't load** | Use **`http://192.168.4.1`**. It always works. Some older Android phones can't use `.local` names. |
 | **No pop-up appeared after joining the Wi-Fi** | Open the browser and go to `http://campfire.local` yourself. |
 | **The `CampfireBox` Wi-Fi doesn't show up** | Check the power bank is on. Some banks switch off when a device uses very little power. Try another bank, or plug into a phone charger to test. |
-| **An 11th phone can't join** | That's the limit. Ask someone to "forget" the network when they're done. |
+| **A 9th phone can't join** | That's the limit. Ask someone to "forget" the network when they're done. |
 | **A page stopped updating** | Pull down to refresh. Your name is remembered. |
 
 The home page has a small **📈 Box health** link at the bottom that shows how busy and

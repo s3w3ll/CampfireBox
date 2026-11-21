@@ -28,7 +28,14 @@
     <p id="error" class="error" role="alert"></p>
     <form id="send-form" class="composer" autocomplete="off">
       <label for="text" class="visually-hidden">Message</label>
-      <input id="text" maxlength="300" enterkeyhint="send" placeholder="Say something… (try /roll 2d6)">
+      <!-- This is a message box, not a form field. Browsers ignore the form's
+           own autocomplete="off" for text inputs, so it goes here too, and the
+           data-* attributes are what password managers look for before they
+           drop an autofill badge into the box. -->
+      <input id="text" type="text" maxlength="300" enterkeyhint="send"
+             autocomplete="off" autocapitalize="sentences"
+             data-1p-ignore data-lpignore="true" data-form-type="other"
+             placeholder="Say something… (try /roll 2d6)">
       <button type="submit" aria-label="Send">Send</button>
     </form>
   </main>

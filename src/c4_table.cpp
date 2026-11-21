@@ -8,17 +8,25 @@ using c4::MoveResult;
 
 namespace {
 
+// As in tic-tac-toe: a locked screen drops the WebSocket within seconds, so a
+// seat only comes up for grabs once its player has really been gone a while.
+constexpr uint32_t kSeatGraceMs = 15000;
+
 c4::Game game;
 // Seats are held by the phone's IP, like tic-tac-toe: a reload or a short
 // Wi-Fi drop doesn't cost you your seat. 0 = empty.
 uint32_t seatRed = 0;
 uint32_t seatYellow = 0;
+// millis() since that seat's phone last had a page open; 0 = it's here.
+uint32_t awayRed = 0;
+uint32_t awayYellow = 0;
 // Games won by whoever is in each seat right now. Cleared when a seat
 // changes hands, so it's always "this pair's" score.
 uint8_t winsRed = 0;
 uint8_t winsYellow = 0;
 
 uint32_t& seatOf(Disc d) { return d == Disc::Red ? seatRed : seatYellow; }
+uint32_t& awaySinceOf(Disc d) { return d == Disc::Red ? awayRed : awayYellow; }
 
 Disc seatFor(uint32_t ip) {
   if (ip != 0 && ip == seatRed) return Disc::Red;
@@ -40,9 +48,20 @@ Disc parseDisc(const char* s) {
 
 bool bothSeated() { return seatRed != 0 && seatYellow != 0; }
 
+// Empty, or its player has been gone longer than the grace period. As in
+// ttt_table.cpp, the away stamps are kept current by broadcast().
 bool seatIsFree(Disc d) {
-  uint32_t ip = seatOf(d);
-  return ip == 0 || !hub::isConnected(IPAddress(ip));
+  if (seatOf(d) == 0) return true;
+  const uint32_t since = awaySinceOf(d);
+  return since != 0 && millis() - since > kSeatGraceMs;
+}
+
+// Remember since when this seat's phone has had nothing open.
+void noteAway(Disc d, uint32_t leavingId, uint32_t now) {
+  const uint32_t ip = seatOf(d);
+  uint32_t& since = awaySinceOf(d);
+  if (ip == 0 || hub::isConnected(IPAddress(ip), leavingId)) since = 0;
+  else if (since == 0) since = now;
 }
 
 void clearScore() { winsRed = winsYellow = 0; }
@@ -103,6 +122,9 @@ void buildState(JsonDocument& doc, uint32_t viewerIp, uint32_t leavingId, uint8_
 }
 
 void broadcast(uint32_t leavingId) {
+  const uint32_t now = millis();
+  noteAway(Disc::Red, leavingId, now);
+  noteAway(Disc::Yellow, leavingId, now);
   const uint8_t allowed = allowedColumns();  // ask the house rule once, not per phone
   hub::forEachSubscriber(
       hub::TOPIC_C4,
@@ -136,7 +158,11 @@ void handle(AsyncWebSocketClient* client, const char* action, JsonDocument& msg)
     const Disc want = parseDisc(msg["seat"] | "");
     if (want == Disc::None) return hub::sendError(client, "Pick red or yellow");
     if (mine != Disc::None) return hub::sendError(client, "You're already playing");
-    if (!seatIsFree(want)) return hub::sendError(client, "That seat is taken");
+    if (!seatIsFree(want)) {
+      return hub::sendError(client, awaySinceOf(want) != 0
+                                        ? "They just went quiet - give them a moment"
+                                        : "That seat is taken");
+    }
     seatOf(want) = ip;  // taking over an away player's seat keeps the game going
     clearScore();
 

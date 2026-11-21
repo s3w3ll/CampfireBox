@@ -37,7 +37,7 @@ class Handler(SimpleHTTPRequestHandler):
                 "level": level, "uptimeMs": 74 * 60 * 1000,
                 "freeBytes": 182 * 1024, "totalBytes": 290 * 1024,
                 "largestBlock": largest, "lowestLargest": 18 * 1024, "lowestFree": 131 * 1024,
-                "phones": 7, "maxPhones": 10, "peakPhones": 9,
+                "phones": 7, "maxPhones": 8, "peakPhones": 8,
                 "pages": 11, "peakPages": 14, "connectionLimit": 16,
                 "biggestMessage": 25_400, "dropped": random.choice([0, 0, 3]),
                 "psramBytes": 0,

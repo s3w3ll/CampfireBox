@@ -21,6 +21,11 @@ constexpr uint32_t kCooldownMs = 2000;
 constexpr uint32_t kSaveEveryMs = 30000;
 constexpr const char* kFile = "/pixels.bin";
 
+// How long a wipe vote stays live. Votes have to overlap in time to count, so
+// a vote someone forgot about at lunchtime can't team up with one cast after
+// dark to erase the board.
+constexpr uint32_t kVoteLivesForMs = 120000;  // 2 minutes
+
 pixels::Board board;
 std::mutex boardLock;  // painting happens on the web task, saving in loop()
 bool dirty = false;
@@ -35,7 +40,7 @@ struct LastPixel {
 
 std::map<uint32_t, uint32_t> lastPaintMs;  // phone IP -> millis() of last pixel
 std::map<uint32_t, LastPixel> lastPixel;   // phone IP -> pixel it can undo
-std::vector<uint32_t> wipeVotes;           // phone IPs
+std::map<uint32_t, uint32_t> wipeVotes;    // phone IP -> millis() when it voted
 
 uint32_t waitFor(uint32_t ip) {
   auto it = lastPaintMs.find(ip);
@@ -118,20 +123,27 @@ void wipe(int votes, int viewerCount) {
   hub::forEachSubscriber(hub::TOPIC_PX, [](uint32_t id, uint32_t ip) { sendBoardTo(id, ip); });
 }
 
-// Drop votes from phones that closed the board, check the vote, and tell
-// everyone the tally. Each phone gets its own "mine" flag.
-void updateVotes(uint32_t leavingId) {
+// Drop votes from phones that closed the board or whose vote went stale, then
+// tell everyone the tally. Each phone gets its own "mine" flag.
+//
+// `fromVote` is true only when a phone has just voted, and the wipe is checked
+// then and only then. Checking it on a presence change instead would hand the
+// board to anyone who walks away: a phone leaving lowers the viewer count
+// without lowering the votes, so a *non-voter* closing their tab (or just
+// locking their screen) could push an already-failed vote over the line.
+void updateVotes(uint32_t leavingId, bool fromVote) {
   const std::vector<uint32_t> here = viewers(leavingId);
-  wipeVotes.erase(std::remove_if(wipeVotes.begin(), wipeVotes.end(),
-                                 [&](uint32_t ip) {
-                                   return std::find(here.begin(), here.end(), ip) == here.end();
-                                 }),
-                  wipeVotes.end());
+  const uint32_t nowMs = millis();
+  for (auto it = wipeVotes.begin(); it != wipeVotes.end();) {
+    const bool left = std::find(here.begin(), here.end(), it->first) == here.end();
+    const bool stale = nowMs - it->second >= kVoteLivesForMs;
+    it = left || stale ? wipeVotes.erase(it) : std::next(it);
+  }
 
   const int votes = static_cast<int>(wipeVotes.size());
   const int viewerCount = static_cast<int>(here.size());
-  if (votes > 0 && viewerCount > 0 && canvas::wipeVotePasses(votes, viewerCount)) {
-    wipe(votes, viewerCount);
+  if (fromVote && votes > 0 && viewerCount > 0 && canvas::wipeVotePasses(votes, viewerCount)) {
+    wipe(votes, viewerCount);  // clears wipeVotes; the tally below resets every phone
   }
 
   hub::forEachSubscriber(
@@ -141,7 +153,7 @@ void updateVotes(uint32_t leavingId) {
         doc["t"] = "px.votes";
         doc["votes"] = wipeVotes.size();
         doc["viewers"] = viewerCount;
-        doc["mine"] = std::find(wipeVotes.begin(), wipeVotes.end(), ip) != wipeVotes.end();
+        doc["mine"] = wipeVotes.count(ip) > 0;
         hub::send(id, doc);
       },
       leavingId);
@@ -218,10 +230,9 @@ void sendReplay(AsyncWebSocketClient* client) {
 void vote(AsyncWebSocketClient* client, JsonDocument& msg) {
   const uint32_t ip = static_cast<uint32_t>(client->remoteIP());
   const bool on = msg["on"] | false;
-  auto it = std::find(wipeVotes.begin(), wipeVotes.end(), ip);
-  if (on && it == wipeVotes.end()) wipeVotes.push_back(ip);
-  if (!on && it != wipeVotes.end()) wipeVotes.erase(it);
-  updateVotes(0);
+  if (on) wipeVotes[ip] = millis();  // re-voting also refreshes it
+  else wipeVotes.erase(ip);
+  updateVotes(0, /*fromVote=*/true);
 }
 
 void load() {
@@ -281,6 +292,8 @@ void sendBoard(AsyncWebSocketClient* client) {
   sendBoardTo(client->id(), static_cast<uint32_t>(client->remoteIP()));
 }
 
-void onPresenceChanged(uint32_t leavingClientId) { updateVotes(leavingClientId); }
+void onPresenceChanged(uint32_t leavingClientId) {
+  updateVotes(leavingClientId, /*fromVote=*/false);
+}
 
 }  // namespace canvas

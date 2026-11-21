@@ -8,13 +8,22 @@ using fttt::MoveResult;
 
 namespace {
 
+// A phone that locks its screen closes its WebSocket within seconds, so "no
+// page open" on its own doesn't mean "gone". Hold the seat this long first,
+// the way hot potato holds the potato and draw & guess holds the pen.
+constexpr uint32_t kSeatGraceMs = 15000;
+
 fttt::Game game;
 // Seats are held by the phone's IP (as a number), so a page reload or a
 // brief Wi-Fi drop doesn't cost you your seat. 0 = empty.
 uint32_t seatX = 0;
 uint32_t seatO = 0;
+// millis() since that seat's phone last had a page open; 0 = it's here.
+uint32_t awayX = 0;
+uint32_t awayO = 0;
 
 uint32_t& seatOf(Mark m) { return m == Mark::X ? seatX : seatO; }
+uint32_t& awaySinceOf(Mark m) { return m == Mark::X ? awayX : awayO; }
 
 Mark seatFor(uint32_t ip) {
   if (ip != 0 && ip == seatX) return Mark::X;
@@ -36,10 +45,21 @@ Mark parseMark(const char* s) {
 
 bool bothSeated() { return seatX != 0 && seatO != 0; }
 
-// A seat can be taken if it's empty or its player has no page open.
+// A seat can be taken if it's empty, or its player has been gone for longer
+// than the grace period. The away stamps are refreshed by every broadcast,
+// and a phone going quiet always causes one, so they are up to date here.
 bool seatIsFree(Mark m) {
-  uint32_t ip = seatOf(m);
-  return ip == 0 || !hub::isConnected(IPAddress(ip));
+  if (seatOf(m) == 0) return true;
+  const uint32_t since = awaySinceOf(m);
+  return since != 0 && millis() - since > kSeatGraceMs;
+}
+
+// Remember since when this seat's phone has had nothing open.
+void noteAway(Mark m, uint32_t leavingId, uint32_t now) {
+  const uint32_t ip = seatOf(m);
+  uint32_t& since = awaySinceOf(m);
+  if (ip == 0 || hub::isConnected(IPAddress(ip), leavingId)) since = 0;
+  else if (since == 0) since = now;
 }
 
 void newGame() { game.reset(ttt_table::chooseStarter(game.starter(), game.winner())); }
@@ -78,6 +98,9 @@ void buildState(JsonDocument& doc, uint32_t viewerIp, uint32_t leavingId) {
 }
 
 void broadcast(uint32_t leavingId) {
+  const uint32_t now = millis();
+  noteAway(Mark::X, leavingId, now);
+  noteAway(Mark::O, leavingId, now);
   hub::forEachSubscriber(
       hub::TOPIC_TTT,
       [&](uint32_t id, uint32_t ip) {
@@ -110,7 +133,11 @@ void handle(AsyncWebSocketClient* client, const char* action, JsonDocument& msg)
     const Mark want = parseMark(msg["seat"] | "");
     if (want == Mark::None) return hub::sendError(client, "Pick X or O");
     if (mine != Mark::None) return hub::sendError(client, "You're already playing");
-    if (!seatIsFree(want)) return hub::sendError(client, "That seat is taken");
+    if (!seatIsFree(want)) {
+      return hub::sendError(client, awaySinceOf(want) != 0
+                                        ? "They just went quiet - give them a moment"
+                                        : "That seat is taken");
+    }
     // Taking over an away player's seat keeps the game going from where it was.
     seatOf(want) = ip;
 

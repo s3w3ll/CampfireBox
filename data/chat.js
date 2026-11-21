@@ -47,10 +47,29 @@ function renderMessage(m) {
 
 const nearBottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 80;
 
+// Are we following the newest message? Remembered as you scroll, so the answer
+// survives the log being resized out from under us.
+let following = true;
+log.addEventListener('scroll', () => { following = nearBottom(); });
+
+function stickToBottom() {
+  log.scrollTop = log.scrollHeight;
+  following = true;
+}
+
+// The log is the stretchy row, so anything else changing height shrinks it:
+// the presence line wrapping to a second row, the "reconnecting" banner
+// appearing, an error popping up, or the phone's keyboard opening. The browser
+// keeps scrollTop through all of that, which silently leaves the newest
+// message below the fold - so re-pin whenever the log's own box resizes.
+if (window.ResizeObserver) {
+  new ResizeObserver(() => { if (following) stickToBottom(); }).observe(log);
+}
+
 function addMessages(msgs, replace) {
   // Only follow new messages if you were already at the bottom - don't yank
   // someone back down while they're scrolling up through history.
-  const stick = replace || nearBottom();
+  const stick = replace || following;
   if (replace) {
     log.replaceChildren();
     lastSender = null;
@@ -62,7 +81,7 @@ function addMessages(msgs, replace) {
     li.textContent = 'No messages yet. Say hi!';
     log.append(li);
   }
-  if (stick) log.scrollTop = log.scrollHeight;
+  if (stick) stickToBottom();
 }
 
 function showPresence(names) {

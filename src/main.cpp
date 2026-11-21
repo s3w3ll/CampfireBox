@@ -92,7 +92,11 @@ void setup() {
   Serial.begin(115200);
   delay(200);
 
-  if (!LittleFS.begin(/*formatOnFail=*/true)) {
+  // maxOpenFiles defaults to 10, and serveStatic holds a file open for every
+  // response still in flight - so a handful of phones loading the hub at once
+  // (6 parallel requests each) runs it out, and a file that fails to open is
+  // served as a 404 for a page that really is there. Descriptors are cheap.
+  if (!LittleFS.begin(/*formatOnFail=*/true, "/littlefs", /*maxOpenFiles=*/24)) {
     Serial.println("LittleFS mount failed");
   }
   chat::begin();
