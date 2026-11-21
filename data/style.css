@@ -228,6 +228,12 @@ body.chat main {
   flex-direction: column;
   gap: 0.3rem;
   overscroll-behavior: contain;
+  /* When trimLog() drops old messages off the top, it puts the reader back
+     where they were itself. Chrome and Firefox would do that too ("scroll
+     anchoring"), and the two corrections together moved the page twice as far
+     as it should go. Safari has never had anchoring, so switching it off here
+     is also the only way every phone behaves the same. */
+  overflow-anchor: none;
 }
 
 .msg {

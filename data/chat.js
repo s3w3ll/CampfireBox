@@ -34,6 +34,7 @@ function renderMessage(m) {
     text.className = 'text';
     text.textContent = m.text;
     li.append(text);
+    li.dataset.nick = m.nick;  // relabelFirst() needs this when trimming orphans a bubble
     lastSender = m.nick;
   }
   if (m.ts) {
@@ -66,6 +67,49 @@ if (window.ResizeObserver) {
   new ResizeObserver(() => { if (following) stickToBottom(); }).observe(log);
 }
 
+// The box only ever replays its last 100 messages, so 200 rows is well past
+// anything a fresh page load would show. Without a cap, a phone left open all
+// evening keeps every message it has ever seen: a few thousand bubbles is how
+// a chat page gets sluggish and eventually runs an old phone out of memory.
+const MAX_ROWS = 200;
+
+// "No messages yet" is scaffolding, not a message, so it carries a marker.
+// Spotting it by "the only .sys row in the log" doesn't work: a real
+// announcement ("Ava joined the campfire") is a .sys row too, and the log
+// really does hold exactly one of those just after the first person joins.
+function addPlaceholder() {
+  const li = document.createElement('li');
+  li.className = 'sys placeholder';
+  li.textContent = 'No messages yet. Say hi!';
+  log.append(li);
+}
+
+// A grouped bubble carries no name - it leans on the bubble above it. When
+// trimming takes that one away, give the name back, so the oldest message
+// still in the log isn't anonymous.
+function relabelFirst() {
+  const first = log.firstElementChild;
+  if (!first || !first.classList.contains('grouped')) return;
+  first.classList.remove('grouped');
+  if (first.classList.contains('mine')) return;  // your own bubbles never show a name
+  const nick = document.createElement('span');
+  nick.className = 'nick';
+  nick.textContent = first.dataset.nick || '';
+  first.prepend(nick);
+}
+
+function trimLog() {
+  let extra = log.children.length - MAX_ROWS;
+  if (extra <= 0) return;
+  const tallBefore = log.scrollHeight;
+  while (extra-- > 0) log.firstElementChild.remove();
+  relabelFirst();
+  // Rows coming off the top shorten everything above the viewport, and the
+  // browser keeps scrollTop where it was - so without this, the message you
+  // were reading jumps up the screen. (At the bottom, stickToBottom() wins.)
+  if (!following) log.scrollTop -= tallBefore - log.scrollHeight;
+}
+
 function addMessages(msgs, replace) {
   // Only follow new messages if you were already at the bottom - don't yank
   // someone back down while they're scrolling up through history.
@@ -74,13 +118,11 @@ function addMessages(msgs, replace) {
     log.replaceChildren();
     lastSender = null;
   }
+  const placeholder = log.querySelector('.placeholder');
+  if (placeholder && msgs.length) placeholder.remove();
   for (const m of msgs) log.append(renderMessage(m));
-  if (!log.children.length) {
-    const li = document.createElement('li');
-    li.className = 'sys';
-    li.textContent = 'No messages yet. Say hi!';
-    log.append(li);
-  }
+  if (!log.children.length) addPlaceholder();
+  trimLog();
   if (stick) stickToBottom();
 }
 
@@ -98,10 +140,8 @@ function showError(text) {
 
 function onMessage(msg) {
   if (msg.t === 'chat.history') addMessages(msg.msgs, true);
-  else if (msg.t === 'chat.msg') {
-    if (log.querySelector('.sys:only-child')) log.replaceChildren();  // drop "No messages yet"
-    addMessages([msg.m], false);
-  } else if (msg.t === 'chat.presence') showPresence(msg.names);
+  else if (msg.t === 'chat.msg') addMessages([msg.m], false);
+  else if (msg.t === 'chat.presence') showPresence(msg.names);
   else if (msg.t === 'error') showError(msg.msg);
 }
 
