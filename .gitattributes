@@ -1,0 +1,4 @@
+# Keep 3D files and images byte-for-byte: never line-ending-converted.
+*.stl binary
+*.png binary
+*.ico binary

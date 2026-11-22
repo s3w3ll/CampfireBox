@@ -35,8 +35,8 @@ Up to **8 phones** can join at once.
 |---|---|---|
 | **ESP32 development board** | Look for **"ESP32 DevKit"**, **"ESP32-WROOM-32"** or **"ESP32-DevKitC"** with **4 MB flash**. Get the *original* ESP32. Boards labelled **S3, C3, C6 or S2** need a settings change (see [Troubleshooting](#troubleshooting)). | $5–15 |
 | **USB cable** that fits the board | Micro-USB or USB-C, whichever the board has. It must be a **data** cable: many cheap "charging only" cables won't work. | — |
-| **USB phone power bank** | Any size. A 10,000 mAh bank should run the box for well over a day. | — |
-| A small box or bag *(optional)* | Anything that keeps the board dry and stops it touching metal. A food container works. | — |
+| **USB phone power bank** | A 10,000 mAh bank runs the box for about two days. Get one with a **"low-current mode"**, or it may switch itself off. [Why, and what about batteries?](hardware/power.md) | — |
+| **A box for it** | A food container works. For a proper one, there's a 3D-printable case, a shopping list and a build guide in **[`hardware/`](hardware/README.md)**. | ~$1 of filament |
 
 You also need a **computer** (Windows, Mac or Linux) for the one-time setup.
 
