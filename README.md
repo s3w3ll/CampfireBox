@@ -129,6 +129,11 @@ Open **`card/join-card.html`** in any web browser and print it. You get:
 
 There's also an **"Invite a friend"** QR code on the home page of the box itself.
 
+If you printed the enclosure from [`hardware/`](hardware/README.md), open
+**`card/tent-card.html`** too: it prints a little strip you fold in half and
+stand in the grooves on top of the box, with a campfire on one side and the QR
+code on the other.
+
 ---
 
 ## A word for parents: privacy and safety

@@ -1,9 +1,12 @@
 # 🔋 How long will it run?
 
-Short answer: **use a USB phone power bank.** A 10,000 mAh one runs the Campfire
-Box for about **two days**. A pair of AA batteries runs it for a few hours at
-best, and only if you add extra electronics between them and the board. The
-long answer, and the arithmetic, is below.
+Short answer: **use a USB phone power bank**, or a USB wall charger if you have
+a socket. A 10,000 mAh bank runs the Campfire Box for about **two days**.
+
+That is the whole power plan: a USB-C cable in one end and nothing else. There
+is no battery holder and nothing wired to the board's pins. The rest of this
+page is the arithmetic behind that, including why a pair of AA cells — which
+looks like it ought to work — doesn't.
 
 ---
 
@@ -88,6 +91,13 @@ nothing happens — no lights, no Wi-Fi, and nothing obviously broken to find.
 sidesteps the problem completely. If you only have C-to-C cables, test one
 before you rely on it.
 
+### From a wall socket instead
+
+Any USB wall charger runs the box indefinitely — it only wants about two thirds
+of a watt, so even an old 5 W phone charger is five times what it needs. Wall
+chargers don't do the low-current shut-off that power banks do, so you don't
+have to shop carefully. The same USB-A to USB-C cable advice applies.
+
 ---
 
 ## Option 2: two AA batteries ❌ not practical
@@ -131,21 +141,11 @@ small power bank — which would run the box for twenty-five. And at the end of
 those six hours you are at a campsite with dead batteries. Two AAs are not
 practical for this.
 
-### If you want AA batteries anyway, use four
-
-Four is a different story, because four cells make enough voltage to feed the
-board's own `5V`/`VIN` pin directly, with no converter and nothing to go wrong:
-
-- **4× AA NiMH** (rechargeables, e.g. Eneloop) give 4.8 V, which stays almost
-  flat until they are nearly empty. The board's regulator needs about a volt of
-  headroom, so 4.8 V is comfortable. Expect **12–15 hours**, and when they do
-  run out they run out cleanly rather than browning out.
-- **4× AA alkaline** start at 6.0 V, which is fine, but sag towards 4.0 V as
-  they empty, and the last stretch is brownout territory again. Workable, not
-  lovely.
-
-Four rechargeable AAs are a genuinely reasonable backup for a power bank. Two
-are not.
+For completeness: **four** AA cells would work, because four make enough
+voltage (4.8 V from rechargeables) to feed the board's `5V`/`VIN` pin directly
+with no converter, for 12–15 hours. But that is a soldering job, a holder
+cable-tied to the outside of the box, and a worse result than the power bank
+you already own — so the build here doesn't do it.
 
 ---
 
@@ -153,9 +153,10 @@ are not.
 
 1. **Get a 10,000 mAh power bank with a low-current / small-device mode.** Two
    days of running, nothing to wire up, and you probably own one already.
-2. **Use a USB-A to USB-C cable**, short, ideally right-angled.
-3. Keep **4× AA NiMH and a holder** in the kit bag if you want a backup that
-   needs no charging socket.
+2. **Use a USB-A to USB-C cable**, short, ideally right-angled. The right angle
+   also makes the printed box shorter, because the lid has to clear the plug.
+3. **Strap the box to the bank** through the two lanes underneath, so there is
+   only one thing to carry and only one thing to lose.
 
 ---
 
