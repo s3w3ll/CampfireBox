@@ -181,7 +181,10 @@ After changing any of these:
    `CampfireBox` folder:
    ```bash
    python tools/make_join_card.py
+   python tools/test_qr.py
    ```
+   The second line checks the new QR codes read back correctly. It takes a second,
+   and it's cheaper than finding out at the campfire.
 2. Redo **both** uploads from Step 3, and reprint the card.
 
 ---
@@ -247,5 +250,8 @@ healthy the box is, which is handy if things feel slow with lots of phones.
   - `data/`: the web pages
   - `lib/`: the game rules
   - `test/`: tests for the game rules, which run on the computer with `pio test -e native`
+  - `tools/`: the join-card maker and its QR code writer. `python tools/test_qr.py`
+    reads the codes back the way a phone would and checks the printed cards still
+    match `src/config.h`.
 - Built with PlatformIO and the Arduino framework for ESP32, ESPAsyncWebServer,
   AsyncTCP, ArduinoJson and LittleFS.

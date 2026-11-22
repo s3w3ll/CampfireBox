@@ -265,6 +265,7 @@ def main():
     print(f"Wrote     {card_path.relative_to(ROOT)}  (open it and print)")
     print(f"Wrote     {tent_path.relative_to(ROOT)}  (the tent for the top of the box)")
     print("Wrote     data/join-qr.svg  (pio run -t uploadfs to put it on the box)")
+    print("Check:    python tools/test_qr.py")
 
 
 if __name__ == "__main__":
