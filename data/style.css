@@ -734,3 +734,39 @@ body.snl main { max-width: 76rem; }
                       75% { transform: translate(3px, -1px) rotate(7deg); } }
 @keyframes hp-boom { 40% { transform: scale(1.8); } }
 @media (prefers-reduced-motion: reduce) { .hp-potato { animation: none !important; } }
+
+/* ---------- Grown-ups' console ---------- */
+
+.admin-h { font-size: 1.05rem; margin: 1.6rem 0 0.5rem; }
+.admin-h .muted { font-weight: 400; font-size: 0.9rem; margin: 0; }
+.people { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.person {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--panel);
+}
+.person .who { flex: 1; min-width: 0; }
+.person .name { font-weight: 600; overflow-wrap: anywhere; }
+.person .name.none { color: var(--muted); font-style: italic; font-weight: 400; }
+.person .meta { color: var(--muted); font-size: 0.8rem; overflow-wrap: anywhere; }
+.person button { flex: none; padding: 0.5rem 0.8rem; font-size: 0.9rem; }
+.tag {
+  display: inline-block;
+  padding: 0 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+.tag.you { border-color: var(--ember); color: var(--ember); }
+/* Armed: the first of two taps. Red, so nobody mistakes it for done. */
+button.armed { background: var(--error); color: #2a0b08; border-color: transparent; }
+.admin-row { display: flex; gap: 0.5rem; margin-top: 0; }
+.admin-row input { flex: 1; min-width: 0; }
+.admin-row button { padding: 0.75rem 1.1rem; }
+.admin-actions { justify-content: flex-start; margin: 0; }
+.admin-status { min-height: 1.5em; margin: 1rem 0 0; }

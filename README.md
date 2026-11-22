@@ -159,8 +159,31 @@ code on the other.
   remembers a Wi-Fi of the same name with the old password, and will keep failing
   without saying why. On that phone, tap the network and choose **Forget**, then
   scan the card again.
-- **There's no moderation.** Names and chat aren't filtered. Like any group chat, it
-  works best with a grown-up nearby who knows the rules.
+- **Names and chat aren't filtered.** Like any group chat, it works best with a
+  grown-up nearby who knows the rules, and the grown-ups get a console for when it
+  doesn't go to plan (below).
+
+### The grown-ups' console
+
+Open **`http://campfire.local/admin.html`** and enter the PIN from `ADMIN_PIN` in
+`src/config.h` (change it from the default, and keep it off the cards). It isn't
+linked from the kids' pages, so bookmark it or add it to your home screen. From there
+you can:
+
+- **See who's on the Wi-Fi**: each phone's camp name, how far from the box it is, and
+  whether it has a Campfire page open.
+- **Send a phone away.** It's thrown off the Wi-Fi, its pages close and its camp name
+  is forgotten; if it reconnects, it's thrown off again. Tap once, then again to
+  confirm.
+- **Post a notice** into the chat ("Lights out in 10 minutes!").
+- **Clear the chat** or **wipe the pixel board**, also with a tap to confirm.
+
+What it can't do: "send away" goes by the phone's Wi-Fi address, and most phones use a
+*private* address they can change, so it sees off a mistake or a pest who gives up,
+not someone set on getting back in. For that, change the Wi-Fi password and reprint
+the cards. The list of phones sent away is forgotten when the box restarts, which is
+also how to undo a slip. A phone that gets the PIN wrong three times has to wait a
+minute before it can try again.
 
 ---
 
@@ -172,6 +195,7 @@ All the main settings are in **`src/config.h`**. Open it in VS Code:
 |---|---|
 | `SSID` | The Wi-Fi name kids see, e.g. `"Smith Family Camp"`. |
 | `PASSWORD` | The Wi-Fi password, **at least 8 characters**. `""` makes it an open network anyone can join. Re-run the card tool after changing it. |
+| `ADMIN_PIN` | The PIN for the grown-ups' console. Digits type easily in the dark; use six. `""` switches the console off. |
 | `MAX_GUESTS` | How many phones can join (8 is the box's limit; the comment in the file says why). |
 | `MDNS_NAME` and `LOCAL_HOST` | The web address. Change both together: `"smiths"` and `"smiths.local"`. |
 
@@ -207,6 +231,7 @@ working default, so the box works fine if you never touch them. Changing one is 
 | `src/dg_scoring.cpp` | Draw & Guess: how many points for a fast guess? |
 | `src/poll_close.cpp` | When does a poll end? |
 | `src/canvas_wipe.cpp` | How many votes does it take to wipe the pixel board? (Default: a majority of the phones looking at it.) |
+| `src/admin_lockout.cpp` | After wrong PIN guesses, how long must a phone wait before trying again? Kind to a grown-up's cold fingers, hopeless for a kid who's guessing. |
 
 Each file has comments that explain the choices. Change it, then redo the **Upload**
 step (the web pages don't need re-uploading for these).
@@ -248,8 +273,8 @@ healthy the box is, which is handy if things feel slow with lots of phones.
 - **Code layout:**
   - `src/`: the program that runs on the board
   - `data/`: the web pages
-  - `lib/`: the game rules
-  - `test/`: tests for the game rules, which run on the computer with `pio test -e native`
+  - `lib/`: the game rules, and the grown-ups' PIN check
+  - `test/`: tests for those, which run on the computer with `pio test -e native`
   - `tools/`: the join-card maker and its QR code writer. `python tools/test_qr.py`
     reads the codes back the way a phone would and checks the printed cards still
     match `src/config.h`.

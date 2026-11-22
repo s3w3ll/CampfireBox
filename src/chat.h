@@ -25,6 +25,10 @@ void onPresenceChanged(uint32_t leavingClientId);
 // A grey centred line, e.g. "Sam joined the campfire". Safe from loop() too.
 void postSystem(const String& text);
 
+// The grown-ups' console: empty the chat, saved copy included, and clear it
+// off every open chat page. Safe from any task.
+void clear();
+
 // Per-phone flood control - implemented in chat_flood.cpp.
 struct FloodState {
   uint32_t lastMs = 0;   // millis() of the last allowed message

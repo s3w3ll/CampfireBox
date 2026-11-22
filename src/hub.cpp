@@ -158,6 +158,19 @@ bool isConnected(IPAddress ip, uint32_t skipId) {
   return false;
 }
 
+void closePhone(IPAddress ip) {
+  // Copy under our lock, close outside it: closing takes the library's lock,
+  // and the library calls back into us (disconnect) while holding that.
+  const uint32_t want = static_cast<uint32_t>(ip);
+  std::vector<uint32_t> ids;
+  {
+    std::lock_guard<std::mutex> guard(subsLock);
+    for (const auto& kv : subscriptions)
+      if (kv.second.ip == want) ids.push_back(kv.first);
+  }
+  for (uint32_t id : ids) ws.close(id);
+}
+
 void send(uint32_t clientId, const JsonDocument& doc) {
   String out;
   serializeJson(doc, out);

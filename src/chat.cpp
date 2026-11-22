@@ -192,4 +192,18 @@ void onPresenceChanged(uint32_t leavingClientId) {
 
 void postSystem(const String& text) { append("", text, true); }
 
+void clear() {
+  {
+    std::lock_guard<std::mutex> guard(historyLock);
+    history.clear();
+    dirty = true;  // the saved copy goes too, at the next save
+  }
+  // Sent after unlocking (hub.h's LOCKING RULE). An empty history makes every
+  // open chat page empty its log, the same way it does on a fresh connection.
+  JsonDocument doc;
+  doc["t"] = "chat.history";
+  doc["msgs"].to<JsonArray>();
+  hub::broadcast(hub::TOPIC_CHAT, doc);
+}
+
 }  // namespace chat

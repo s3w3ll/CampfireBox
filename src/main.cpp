@@ -11,6 +11,7 @@
 #include <LittleFS.h>
 #include <WiFi.h>
 
+#include "admin.h"
 #include "camp_dns.h"
 #include "camp_tools.h"
 #include "canvas.h"
@@ -106,6 +107,7 @@ void setup() {
   startHotspot();
   registerApi();
   health::begin(server);  // /api/health + the [health] line in the serial log
+  admin::begin(server);   // /api/admin/* - the grown-ups' console
   hub::begin(server);  // WebSocket at /ws for live games (and later chat)
 
   // Web files from data/, but only for requests addressed to us. Requests

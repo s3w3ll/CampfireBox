@@ -22,6 +22,16 @@ namespace cfg {
 // same name with no password, and will refuse to reconnect until it forgets it.
 constexpr const char* SSID = "CampfireBox";
 constexpr const char* PASSWORD = "marshmallow";
+
+// The grown-ups' console at http://campfire.local/admin.html: see who's on,
+// send a phone away, post a notice, clear the chat, wipe the pixel board.
+//
+// Unlike the Wi-Fi password this one is a real secret - it's on no card and
+// in no README, so change it from this default and keep it to yourself. Digits
+// type easily on a phone in the dark; six of them is a million PINs, and a
+// phone that gets it wrong three times has to wait a minute before it can try
+// again (see admin_lockout.cpp). "" switches the console off altogether.
+constexpr const char* ADMIN_PIN = "481736";
 constexpr uint8_t CHANNEL = 6;
 // 8, not 10: the radio would carry about 10 phones, but the soft-AP's DHCP
 // server is compiled with CONFIG_LWIP_DHCPS_MAX_STATION_NUM=8, so it only ever

@@ -22,6 +22,11 @@ bool isReleased(IPAddress ip);
 // Is `nick` already used by a phone other than `except`? Case-insensitive.
 bool isNicknameTaken(const String& nick, IPAddress except);
 
+// Forget this phone entirely (the grown-ups' console sending it away). Its
+// name is free again, and the box turns away anything it sends until it joins
+// again - which a blocked phone can't, because it can't stay on the Wi-Fi.
+void forget(IPAddress ip);
+
 // Validate the name, then record the phone as joined and released.
 // On success `finalNick` holds the name actually stored.
 bool join(IPAddress ip, const String& rawNick, String& finalNick, String& error);

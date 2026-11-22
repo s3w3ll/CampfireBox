@@ -23,6 +23,10 @@ void handle(AsyncWebSocketClient* client, const char* action, JsonDocument& msg)
 void sendBoard(AsyncWebSocketClient* client);
 void onPresenceChanged(uint32_t leavingClientId);
 
+// The grown-ups' console: wipe the board (and its time-lapse) without a vote.
+// Web task only, like painting.
+void wipeByGrownUp();
+
 // Does the wipe vote pass? Implemented in canvas_wipe.cpp.
 // `votes` = phones with the board open that voted to wipe,
 // `viewers` = phones with the board open (always >= votes, >= 1).

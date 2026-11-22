@@ -26,6 +26,8 @@ bool isNicknameTaken(const String& nick, IPAddress except) {
   return false;
 }
 
+void forget(IPAddress ip) { table.erase(static_cast<uint32_t>(ip)); }
+
 bool join(IPAddress ip, const String& rawNick, String& finalNick, String& error) {
   if (!validateNickname(rawNick, ip, finalNick, error)) return false;
   Guest& g = table[static_cast<uint32_t>(ip)];

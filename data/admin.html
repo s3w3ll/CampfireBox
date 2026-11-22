@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#120d0a">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <title>Grown-ups</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <header class="brand">
+      <a href="/" class="back" aria-label="Back to camp">←</a>
+      <h1>Grown-ups</h1>
+    </header>
+
+    <section id="signin">
+      <p class="lead">For the grown-ups running the campfire.</p>
+      <form id="signin-form">
+        <label for="pin">PIN</label>
+        <input id="pin" type="password" inputmode="numeric" maxlength="32"
+               autocomplete="current-password" required>
+        <button type="submit" id="signin-btn">Unlock</button>
+        <p class="error" id="signin-error" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="console" hidden>
+      <h2 class="admin-h">Around the fire <span class="muted" id="count"></span></h2>
+      <ul class="people" id="people"></ul>
+
+      <div id="blocked-wrap" hidden>
+        <h2 class="admin-h">Sent away</h2>
+        <ul class="people" id="blocked"></ul>
+      </div>
+
+      <h2 class="admin-h">Tell everyone</h2>
+      <form id="notice-form" class="admin-row">
+        <input id="notice" type="text" maxlength="200" autocomplete="off"
+               data-1p-ignore data-lpignore="true" data-form-type="other"
+               placeholder="Lights out in 10 minutes!" aria-label="Notice for the chat">
+        <button type="submit">Post</button>
+      </form>
+
+      <h2 class="admin-h">Tidy up</h2>
+      <div class="actions admin-actions">
+        <button type="button" class="secondary" id="clear-chat"
+                data-confirm="Tap again to clear it">Clear the chat</button>
+        <button type="button" class="secondary" id="wipe-board"
+                data-confirm="Tap again to wipe it">Wipe the pixel board</button>
+      </div>
+
+      <p class="muted admin-status" id="status" role="status"></p>
+      <p class="error" id="error" role="alert"></p>
+
+      <details class="rules">
+        <summary>How "send away" works</summary>
+        <ul>
+          <li>The phone is thrown off the Wi-Fi, its Campfire pages close and its camp
+            name is forgotten. If it reconnects, it's thrown off again.</li>
+          <li>It goes by the phone's Wi-Fi address. Phones marked <em>private address</em>
+            make one up for each network and can make up another, so this sees off a
+            mistake or a pest who gives up, not someone set on getting back in. For that,
+            change the Wi-Fi password and reprint the cards.</li>
+          <li>The list is forgotten when the box restarts, which is also how to undo a
+            slip.</li>
+        </ul>
+      </details>
+
+      <p><button type="button" class="secondary" id="signout">Lock the console</button></p>
+    </section>
+  </main>
+  <script src="/admin.js"></script>
+</body>
+</html>

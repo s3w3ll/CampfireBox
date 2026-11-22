@@ -50,6 +50,10 @@ void sendError(AsyncWebSocketClient* client, const char* msg);
 // Does this phone have at least one page open (that said hello)?
 bool isConnected(IPAddress ip, uint32_t skipId = 0);
 
+// Close every page this phone has open (the grown-ups' console sending it
+// away). Web task only: it closes clients through the library directly.
+void closePhone(IPAddress ip);
+
 // fn(clientId, phoneIp) for each page subscribed to `topic` (every page
 // that said hello for TOPIC_ANY). fn runs with no hub lock held.
 void forEachSubscriber(uint16_t topic, const std::function<void(uint32_t id, uint32_t ip)>& fn,

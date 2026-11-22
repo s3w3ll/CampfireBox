@@ -110,7 +110,9 @@ std::vector<uint32_t> viewers(uint32_t leavingId) {
   return ips;
 }
 
-void wipe(int votes, int viewerCount) {
+// Web task only: lastPixel and wipeVotes aren't locked, because painting,
+// voting and the grown-ups' console all run there.
+void wipe(const String& announcement) {
   {
     std::lock_guard<std::mutex> guard(boardLock);
     board.clear();
@@ -118,8 +120,7 @@ void wipe(int votes, int viewerCount) {
   }
   lastPixel.clear();  // nothing left to take back
   wipeVotes.clear();
-  chat::postSystem("🧹 The pixel board was wiped clean (" + String(votes) + " of " +
-                   String(viewerCount) + " voted)");
+  chat::postSystem(announcement);
   hub::forEachSubscriber(hub::TOPIC_PX, [](uint32_t id, uint32_t ip) { sendBoardTo(id, ip); });
 }
 
@@ -143,7 +144,9 @@ void updateVotes(uint32_t leavingId, bool fromVote) {
   const int votes = static_cast<int>(wipeVotes.size());
   const int viewerCount = static_cast<int>(here.size());
   if (fromVote && votes > 0 && viewerCount > 0 && canvas::wipeVotePasses(votes, viewerCount)) {
-    wipe(votes, viewerCount);  // clears wipeVotes; the tally below resets every phone
+    // Clears wipeVotes; the tally below resets every phone.
+    wipe("🧹 The pixel board was wiped clean (" + String(votes) + " of " +
+         String(viewerCount) + " voted)");
   }
 
   hub::forEachSubscriber(
@@ -294,6 +297,11 @@ void sendBoard(AsyncWebSocketClient* client) {
 
 void onPresenceChanged(uint32_t leavingClientId) {
   updateVotes(leavingClientId, /*fromVote=*/false);
+}
+
+void wipeByGrownUp() {
+  wipe("🧹 A grown-up wiped the pixel board clean");
+  updateVotes(0, /*fromVote=*/false);  // every phone's "vote to wipe" box resets
 }
 
 }  // namespace canvas
