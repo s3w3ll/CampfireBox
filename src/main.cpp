@@ -1,6 +1,7 @@
 // Campfire Box - milestone 1: hotspot + captive portal + join with a nickname.
 //
-// Phones join the open "CampfireBox" Wi-Fi, the OS pops up our join page,
+// Phones join the "CampfireBox" Wi-Fi (the card's QR carries the password, so
+// it's still one scan), the OS pops up our join page,
 // they pick a name, and from then on http://campfire.local is the camp hub.
 
 #include <Arduino.h>

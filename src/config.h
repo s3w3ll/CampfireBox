@@ -5,10 +5,23 @@
 
 namespace cfg {
 
-// Hotspot. An empty password makes it an open network: one tap to join,
-// which is what you want around a campfire. The captive portal is the "door".
+// Hotspot. The password keeps the campfire to the people you handed a card to.
+// An open network is joinable by anyone in radio range, and banning them
+// afterwards doesn't really work: phones make up a new Wi-Fi address whenever
+// they feel like it, so there's nothing lasting to ban. Better to lock the door
+// than to keep chasing people out of the room.
+//
+// It costs the kids nothing, because the QR code on the card carries the
+// password - they still just scan it once and they're in.
+//
+// WPA2 needs at least 8 characters; "" goes back to an open network. Either
+// way, re-run tools/make_join_card.py afterwards. It reads this file, so the
+// printed card can't drift from what the box is actually broadcasting.
+//
+// One catch: a phone that joined while this was open remembers a network of the
+// same name with no password, and will refuse to reconnect until it forgets it.
 constexpr const char* SSID = "CampfireBox";
-constexpr const char* PASSWORD = "";
+constexpr const char* PASSWORD = "marshmallow";
 constexpr uint8_t CHANNEL = 6;
 // 8, not 10: the radio would carry about 10 phones, but the soft-AP's DHCP
 // server is compiled with CONFIG_LWIP_DHCPS_MAX_STATION_NUM=8, so it only ever

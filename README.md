@@ -105,7 +105,9 @@ your power bank instead. It starts by itself whenever it gets power.
 
 ## Step 5: Try it with your phone
 
-1. On your phone, open Wi-Fi settings and join **CampfireBox**.
+1. On your phone, open Wi-Fi settings and join **CampfireBox**. The password is
+   **`marshmallow`** — or just point the camera at the QR code on the card, which
+   carries the password and joins for you.
 2. A page pops up asking for a name. Type one and tap **Join the campfire**.
 3. Tap **Done** (iPhone) or close the pop-up (Android).
 4. Open **Safari** or **Chrome** and go to **`http://campfire.local`**.
@@ -148,9 +150,15 @@ code on the other.
   everyone's work (unless they're the only one there). To wipe
   everything, redo the *Upload Filesystem Image* step. That replaces everything stored
   on the box with a fresh copy.
-- **Anyone in Wi-Fi range can join** the network, because it's open, with no password, so
-  joining is one tap. At a busy campground you may want to **add a password** (below) so
-  only your group can get in.
+- **Only people you give the card to can join.** The Wi-Fi has a password
+  (`marshmallow` until you change it), so a stranger at a busy campground can see the
+  name but can't get in. The QR code carries the password, so the kids don't type it.
+  Change it in `src/config.h` — and if you do, re-run the card tool (below) so the
+  printed card matches, or the QR will quietly join nobody.
+- **Changing the password caught someone out?** A phone that joined the old network
+  remembers a Wi-Fi of the same name with the old password, and will keep failing
+  without saying why. On that phone, tap the network and choose **Forget**, then
+  scan the card again.
 - **There's no moderation.** Names and chat aren't filtered. Like any group chat, it
   works best with a grown-up nearby who knows the rules.
 
@@ -163,7 +171,7 @@ All the main settings are in **`src/config.h`**. Open it in VS Code:
 | Setting | What it does |
 |---|---|
 | `SSID` | The Wi-Fi name kids see, e.g. `"Smith Family Camp"`. |
-| `PASSWORD` | `""` means open Wi-Fi. To add a password it must be **at least 8 characters**. |
+| `PASSWORD` | The Wi-Fi password, **at least 8 characters**. `""` makes it an open network anyone can join. Re-run the card tool after changing it. |
 | `MAX_GUESTS` | How many phones can join (8 is the box's limit; the comment in the file says why). |
 | `MDNS_NAME` and `LOCAL_HOST` | The web address. Change both together: `"smiths"` and `"smiths.local"`. |
 
