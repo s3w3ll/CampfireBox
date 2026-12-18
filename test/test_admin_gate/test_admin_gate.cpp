@@ -31,11 +31,11 @@ void setUp() {}
 void tearDown() {}
 
 void test_same_secret_compares_whole_strings() {
-  TEST_ASSERT_TRUE(sameSecret("481736", "481736"));
-  TEST_ASSERT_FALSE(sameSecret("481736", "481737"));
-  TEST_ASSERT_FALSE(sameSecret("481736", "48173"));   // a prefix isn't enough
-  TEST_ASSERT_FALSE(sameSecret("48173", "481736"));
-  TEST_ASSERT_FALSE(sameSecret("", "481736"));
+  TEST_ASSERT_TRUE(sameSecret("135790", "135790"));
+  TEST_ASSERT_FALSE(sameSecret("135790", "135791"));
+  TEST_ASSERT_FALSE(sameSecret("135790", "13579"));   // a prefix isn't enough
+  TEST_ASSERT_FALSE(sameSecret("13579", "135790"));
+  TEST_ASSERT_FALSE(sameSecret("", "135790"));
   TEST_ASSERT_TRUE(sameSecret("", ""));
 }
 
@@ -47,8 +47,8 @@ void test_no_pin_means_switched_off() {
 }
 
 void test_right_pin_opens_a_session() {
-  Gate gate("481736", lockoutForTests, kIdle);
-  const Login in = gate.login("481736", kPhoneA, 1000, kRandA);
+  Gate gate("135790", lockoutForTests, kIdle);
+  const Login in = gate.login("135790", kPhoneA, 1000, kRandA);
   TEST_ASSERT_EQUAL(Login::Ok, in.result);
   TEST_ASSERT_EQUAL_STRING("00112233445566778899aabbccddeeff", in.token.c_str());
   TEST_ASSERT_TRUE(gate.check(in.token, 2000));
@@ -57,7 +57,7 @@ void test_right_pin_opens_a_session() {
 }
 
 void test_wrong_pin_gives_nothing() {
-  Gate gate("481736", lockoutForTests, kIdle);
+  Gate gate("135790", lockoutForTests, kIdle);
   const Login in = gate.login("123456", kPhoneA, 1000, kRandA);
   TEST_ASSERT_EQUAL(Login::WrongPin, in.result);
   TEST_ASSERT_TRUE(in.token.empty());
@@ -65,7 +65,7 @@ void test_wrong_pin_gives_nothing() {
 }
 
 void test_lockout_ignores_even_the_right_pin_until_it_ends() {
-  Gate gate("481736", lockoutForTests, kIdle);
+  Gate gate("135790", lockoutForTests, kIdle);
   gate.login("1", kPhoneA, 1000, rnd(1));
   gate.login("2", kPhoneA, 1100, rnd(2));
   const Login third = gate.login("3", kPhoneA, 1200, rnd(3));
@@ -73,16 +73,16 @@ void test_lockout_ignores_even_the_right_pin_until_it_ends() {
   TEST_ASSERT_EQUAL_UINT32(3000, third.waitMs);
 
   // Locked: the right PIN isn't even looked at, so guessing faster can't help.
-  const Login locked = gate.login("481736", kPhoneA, 2200, rnd(4));
+  const Login locked = gate.login("135790", kPhoneA, 2200, rnd(4));
   TEST_ASSERT_EQUAL(Login::LockedOut, locked.result);
   TEST_ASSERT_EQUAL_UINT32(2000, locked.waitMs);
   TEST_ASSERT_TRUE(locked.token.empty());
 
-  TEST_ASSERT_EQUAL(Login::Ok, gate.login("481736", kPhoneA, 4200, rnd(5)).result);
+  TEST_ASSERT_EQUAL(Login::Ok, gate.login("135790", kPhoneA, 4200, rnd(5)).result);
 }
 
 void test_guesses_while_locked_dont_count() {
-  Gate gate("481736", lockoutForTests, kIdle);
+  Gate gate("135790", lockoutForTests, kIdle);
   gate.login("1", kPhoneA, 0, rnd(1));
   gate.login("2", kPhoneA, 0, rnd(2));
   gate.login("3", kPhoneA, 0, rnd(3));       // 3rd wrong: locked for 3 s
@@ -92,24 +92,24 @@ void test_guesses_while_locked_dont_count() {
 }
 
 void test_right_pin_resets_the_count() {
-  Gate gate("481736", lockoutForTests, kIdle);
+  Gate gate("135790", lockoutForTests, kIdle);
   gate.login("1", kPhoneA, 0, rnd(1));
   gate.login("2", kPhoneA, 0, rnd(2));
-  TEST_ASSERT_EQUAL(Login::Ok, gate.login("481736", kPhoneA, 0, rnd(3)).result);
+  TEST_ASSERT_EQUAL(Login::Ok, gate.login("135790", kPhoneA, 0, rnd(3)).result);
   TEST_ASSERT_EQUAL_UINT32(0, gate.login("1", kPhoneA, 0, rnd(4)).waitMs);  // free again
 }
 
 void test_lockout_is_per_phone() {
-  Gate gate("481736", lockoutForTests, kIdle);
+  Gate gate("135790", lockoutForTests, kIdle);
   for (int i = 0; i < 3; i++) gate.login("nope", kPhoneA, 0, rnd(i));
-  TEST_ASSERT_EQUAL(Login::LockedOut, gate.login("481736", kPhoneA, 10, rnd(7)).result);
+  TEST_ASSERT_EQUAL(Login::LockedOut, gate.login("135790", kPhoneA, 10, rnd(7)).result);
   // A kid hammering on one phone can't lock the grown-up out of theirs.
-  TEST_ASSERT_EQUAL(Login::Ok, gate.login("481736", kPhoneB, 10, rnd(8)).result);
+  TEST_ASSERT_EQUAL(Login::Ok, gate.login("135790", kPhoneB, 10, rnd(8)).result);
 }
 
 void test_session_slides_while_used_then_ends_when_idle() {
-  Gate gate("481736", lockoutForTests, kIdle);
-  const std::string token = gate.login("481736", kPhoneA, 0, kRandA).token;
+  Gate gate("135790", lockoutForTests, kIdle);
+  const std::string token = gate.login("135790", kPhoneA, 0, kRandA).token;
   TEST_ASSERT_TRUE(gate.check(token, 29000));   // still open, and refreshed
   TEST_ASSERT_TRUE(gate.check(token, 58000));   // 29 s after the last use
   TEST_ASSERT_FALSE(gate.check(token, 88000));  // 30 s of quiet: over
@@ -117,24 +117,24 @@ void test_session_slides_while_used_then_ends_when_idle() {
 }
 
 void test_session_survives_millis_wrapping_round() {
-  Gate gate("481736", lockoutForTests, kIdle);
-  const std::string token = gate.login("481736", kPhoneA, 0xFFFFF000u, kRandA).token;
+  Gate gate("135790", lockoutForTests, kIdle);
+  const std::string token = gate.login("135790", kPhoneA, 0xFFFFF000u, kRandA).token;
   TEST_ASSERT_TRUE(gate.check(token, 0x00000100u));  // 4.3 s later, past the wrap
 }
 
 void test_lockout_survives_millis_wrapping_round() {
-  Gate gate("481736", lockoutForTests, kIdle);
+  Gate gate("135790", lockoutForTests, kIdle);
   for (int i = 0; i < 3; i++) gate.login("nope", kPhoneA, 0xFFFFFF00u, rnd(i));  // 3 s lock
-  TEST_ASSERT_EQUAL(Login::LockedOut, gate.login("481736", kPhoneA, 0x00000100u, rnd(5)).result);
-  TEST_ASSERT_EQUAL(Login::Ok, gate.login("481736", kPhoneA, 0x00000C00u, rnd(6)).result);
+  TEST_ASSERT_EQUAL(Login::LockedOut, gate.login("135790", kPhoneA, 0x00000100u, rnd(5)).result);
+  TEST_ASSERT_EQUAL(Login::Ok, gate.login("135790", kPhoneA, 0x00000C00u, rnd(6)).result);
 }
 
 void test_fifth_session_signs_out_the_quietest() {
-  Gate gate("481736", lockoutForTests, kIdle);
+  Gate gate("135790", lockoutForTests, kIdle);
   std::string t[5];
-  for (int i = 0; i < 4; i++) t[i] = gate.login("481736", kPhoneA, i * 100, rnd(i)).token;
+  for (int i = 0; i < 4; i++) t[i] = gate.login("135790", kPhoneA, i * 100, rnd(i)).token;
   gate.check(t[0], 500);                        // t[0] used recently; t[1] is now quietest
-  t[4] = gate.login("481736", kPhoneA, 600, rnd(9)).token;
+  t[4] = gate.login("135790", kPhoneA, 600, rnd(9)).token;
   TEST_ASSERT_TRUE(gate.check(t[0], 700));
   TEST_ASSERT_FALSE(gate.check(t[1], 700));
   TEST_ASSERT_TRUE(gate.check(t[2], 700));
@@ -143,9 +143,9 @@ void test_fifth_session_signs_out_the_quietest() {
 }
 
 void test_logout_ends_only_that_session() {
-  Gate gate("481736", lockoutForTests, kIdle);
-  const std::string a = gate.login("481736", kPhoneA, 0, rnd(1)).token;
-  const std::string b = gate.login("481736", kPhoneB, 0, rnd(2)).token;
+  Gate gate("135790", lockoutForTests, kIdle);
+  const std::string a = gate.login("135790", kPhoneA, 0, rnd(1)).token;
+  const std::string b = gate.login("135790", kPhoneB, 0, rnd(2)).token;
   gate.logout(a);
   TEST_ASSERT_FALSE(gate.check(a, 10));
   TEST_ASSERT_TRUE(gate.check(b, 10));

@@ -165,8 +165,16 @@ code on the other.
 
 ### The grown-ups' console
 
-Open **`http://campfire.local/admin.html`** and enter the PIN from `ADMIN_PIN` in
-`src/config.h` (change it from the default, and keep it off the cards). It isn't
+The console is switched off until you give it a PIN. Your PIN is a real secret, so it
+lives in its own file that is never shared with the project:
+
+1. In the `src` folder, make a copy of **`config_local.example.h`** and name the copy
+   **`config_local.h`**.
+2. Open `config_local.h` and change `123456` to six digits of your own. Keep them off
+   the cards.
+3. Redo the **Upload** step from Step 3.
+
+Then open **`http://campfire.local/admin.html`** and enter your PIN. It isn't
 linked from the kids' pages, so bookmark it or add it to your home screen. From there
 you can:
 
@@ -195,7 +203,7 @@ All the main settings are in **`src/config.h`**. Open it in VS Code:
 |---|---|
 | `SSID` | The Wi-Fi name kids see, e.g. `"Smith Family Camp"`. |
 | `PASSWORD` | The Wi-Fi password, **at least 8 characters**. `""` makes it an open network anyone can join. Re-run the card tool after changing it. |
-| `ADMIN_PIN` | The PIN for the grown-ups' console. Digits type easily in the dark; use six. `""` switches the console off. |
+| `ADMIN_PIN` | Not set here: the grown-ups' console PIN goes in `src/config_local.h` (see [The grown-ups' console](#the-grown-ups-console)). Without that file the console is off. |
 | `MAX_GUESTS` | How many phones can join (8 is the box's limit; the comment in the file says why). |
 | `MDNS_NAME` and `LOCAL_HOST` | The web address. Change both together: `"smiths"` and `"smiths.local"`. |
 

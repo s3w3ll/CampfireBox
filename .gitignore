@@ -8,3 +8,6 @@ __pycache__/
 
 # Claude Code per-machine settings (launch.json is shared and kept)
 .claude/settings.local.json
+
+# Your own secrets (the admin PIN) - see src/config_local.example.h
+src/config_local.h

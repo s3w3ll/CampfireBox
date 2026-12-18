@@ -165,7 +165,7 @@ void login(AsyncWebServerRequest* req) {
       doc["waitMs"] = in.waitMs;
       return reply(req, 429, doc);
     default:
-      return replyError(req, 403, "The console is switched off (no ADMIN_PIN in src/config.h)");
+      return replyError(req, 403, "The console is switched off (no PIN in src/config_local.h)");
   }
 }
 
@@ -268,7 +268,7 @@ namespace admin {
 
 void begin(AsyncWebServer& server) {
   WiFi.onEvent(onStationConnected, ARDUINO_EVENT_WIFI_AP_STACONNECTED);
-  if (!gate.enabled()) Serial.println("[admin] no ADMIN_PIN set - the grown-ups' console is off");
+  if (!gate.enabled()) Serial.println("[admin] no PIN in src/config_local.h - the grown-ups' console is off");
 
   server.on("/api/admin/login", HTTP_POST, login);
   server.on("/api/admin/logout", HTTP_POST, [](AsyncWebServerRequest* req) {

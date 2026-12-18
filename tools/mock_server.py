@@ -4,7 +4,8 @@ Serves data/ and fakes the /api endpoints. Run from the project folder:
     python tools/mock_server.py      ->  http://localhost:8080
 
 The grown-ups' console (/admin.html) works here end to end against a few
-made-up phones; its PIN is ADMIN_PIN from src/config.h, as on the box.
+made-up phones; its PIN is CAMPFIRE_ADMIN_PIN from src/config_local.h, as on
+the box.
 """
 import json
 import re
@@ -21,8 +22,13 @@ guests = {}  # ip -> nick
 
 
 def read_admin_pin():
-    text = (ROOT / "src" / "config.h").read_text(encoding="utf-8")
-    m = re.search(r'\bADMIN_PIN\s*=\s*"([^"]*)"', text)
+    # As on the box: the PIN comes from src/config_local.h, and without that
+    # file there is none and the console is off.
+    local = ROOT / "src" / "config_local.h"
+    if not local.exists():
+        return ""
+    text = local.read_text(encoding="utf-8")
+    m = re.search(r'^\s*#define\s+CAMPFIRE_ADMIN_PIN\s+"([^"]*)"', text, re.MULTILINE)
     return m.group(1) if m else ""
 
 
@@ -127,7 +133,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def admin_login(self, pin):
         if not ADMIN_PIN:
-            return self.send_json(403, {"error": "The console is switched off (no ADMIN_PIN in src/config.h)"})
+            return self.send_json(403, {"error": "The console is switched off (no PIN in src/config_local.h)"})
         left = tries["until"] - time.time()
         if left > 0:
             return self.send_json(429, {"error": "Too many wrong guesses - wait a moment",
